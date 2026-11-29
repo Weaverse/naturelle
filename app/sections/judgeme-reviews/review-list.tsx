@@ -144,7 +144,7 @@ export function ReviewList({
       )}
 
       {currentPage < totalPage && (
-        <div className="flex justify-center pt-6">
+        <div className="mt-6 flex justify-center border-border-subtle border-t pt-6">
           <Button
             variant="outline"
             fontFamily="body"

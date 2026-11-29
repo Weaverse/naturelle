@@ -2,7 +2,7 @@ import type { HydrogenComponentProps } from "@weaverse/hydrogen";
 import { createSchema, useTranslation } from "@weaverse/hydrogen";
 import clsx from "clsx";
 import type { RefObject } from "react";
-import { type CSSProperties, useEffect, useRef } from "react";
+import { useEffect, useRef } from "react";
 import { useFetcher } from "react-router";
 import { Button } from "~/components/button";
 import { Input } from "~/components/input";
@@ -57,10 +57,6 @@ const NewsletterInput = ({
     alertMessage = t("footer.newsletterSuccess");
     alertMessageClass = "text-green-700";
   }
-  let style: CSSProperties = {
-    "--max-width-content": "600px",
-  } as CSSProperties;
-
   if (!klaviyoConfigured) {
     if (isStudio) {
       return (
@@ -81,16 +77,15 @@ const NewsletterInput = ({
       ref={ref}
       {...rest}
       data-motion="fade-up"
-      style={style}
       className="flex h-full flex-col items-center justify-center gap-5 text-center"
     >
       <fetcher.Form
         method="POST"
         action={action}
-        className="flex sm:w-[var(--max-width-content)] w-full items-center justify-center gap-2"
+        className="flex w-full max-w-[447px] items-center justify-center gap-2"
       >
         <Input
-          className="w-2/3 bg-background-basic!"
+          className="min-w-0 flex-1 bg-background-basic"
           type="email"
           name="email"
           placeholder={placeholder}

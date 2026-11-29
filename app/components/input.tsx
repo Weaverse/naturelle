@@ -97,6 +97,7 @@ const Input = ({
       className={cn(
         hasChild ? "relative grow border-none p-0" : commonClasses,
         inputVariants({ variant }),
+        hasChild ? undefined : className,
       )}
       onFocus={(e) => {
         setFocused(true);
