@@ -269,6 +269,7 @@ export function ReviewForm({
                   id={`${formId}-title`}
                   type="text"
                   name="title"
+                  placeholder={t("reviews.reviewTitlePlaceholder")}
                   className="rounded-lg text-base font-normal tracking-[-0.16px]"
                 />
               </label>
