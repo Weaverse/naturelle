@@ -1,6 +1,6 @@
 import { Image } from "@shopify/hydrogen";
 import type { Article } from "@shopify/hydrogen/storefront-api-types";
-import { createSchema, useTranslation } from "@weaverse/hydrogen";
+import { createSchema, useTranslation } from "@weaverse/hydrogen/react-router";
 import type { RefObject } from "react";
 import { useLoaderData } from "react-router";
 import { IconArrowLeft, IconArrowRight } from "~/components/icon";

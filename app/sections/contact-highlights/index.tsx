@@ -1,4 +1,4 @@
-import { createSchema, type HydrogenComponentProps } from "@weaverse/hydrogen";
+import { createSchema, type WeaverseComponentProps } from "@weaverse/hydrogen/react-router";
 import type { RefObject } from "react";
 
 const ContactHighlights = ({
@@ -6,7 +6,7 @@ const ContactHighlights = ({
   children,
   className,
   ...rest
-}: HydrogenComponentProps & { ref?: RefObject<HTMLElement | null> }) => {
+}: WeaverseComponentProps & { ref?: RefObject<HTMLElement | null> }) => {
   return (
     <section ref={ref} {...rest} className={className}>
       <div className="mx-auto w-full max-w-230 space-y-12 px-4 pt-10 pb-12 md:px-6 lg:px-0">

@@ -10,7 +10,7 @@ import {
   IMAGES_PLACEHOLDERS,
   useTranslation,
   withWeaverse,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import { Fragment } from "react";
 import {
   isRouteErrorResponse,

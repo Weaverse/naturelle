@@ -1,5 +1,5 @@
 import type { CustomerUpdateInput } from "@shopify/hydrogen/customer-account-api-types";
-import { useTranslation } from "@weaverse/hydrogen";
+import { useTranslation } from "@weaverse/hydrogen/react-router";
 import type { CustomerFragment } from "customer-account-api.generated";
 import {
   type ActionFunctionArgs,

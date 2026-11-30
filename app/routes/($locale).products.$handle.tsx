@@ -4,7 +4,7 @@ import {
   type SeoConfig,
   type ShopifyAnalyticsProduct,
 } from "@shopify/hydrogen";
-import { getSelectedProductOptions } from "@weaverse/hydrogen";
+import { getSelectedProductOptions } from "@weaverse/hydrogen/react-router";
 import { useEffect } from "react";
 import {
   type LoaderFunctionArgs,

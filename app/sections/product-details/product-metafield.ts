@@ -1,4 +1,4 @@
-import type { ComponentLoaderArgs } from "@weaverse/hydrogen";
+import type { WeaverseComponentLoaderArgs } from "@weaverse/hydrogen/react-router";
 import type { ProductDetailMetafieldQuery } from "storefront-api.generated";
 
 export interface ProductDetailEntry {
@@ -28,7 +28,7 @@ interface ProductMetafieldData {
 }
 
 type ProductDetailStorefront =
-  ComponentLoaderArgs<ProductMetafieldData>["weaverse"]["storefront"];
+  WeaverseComponentLoaderArgs<ProductMetafieldData>["weaverse"]["storefront"];
 
 interface MetaobjectReference {
   fields: {
@@ -198,7 +198,7 @@ export function getProductDetailField(entry: ProductDetailEntry, key: string) {
 export async function loadProductDetailMetafield({
   data,
   weaverse,
-}: ComponentLoaderArgs<ProductMetafieldData>): Promise<ProductDetailMetafieldLoaderData> {
+}: WeaverseComponentLoaderArgs<ProductMetafieldData>): Promise<ProductDetailMetafieldLoaderData> {
   return queryProductDetailMetafield({
     storefront: weaverse.storefront,
     handle: getProductHandle(weaverse.request),

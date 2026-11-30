@@ -1,5 +1,5 @@
 import { FileTextIcon } from "@phosphor-icons/react";
-import { useTranslation } from "@weaverse/hydrogen";
+import { useTranslation } from "@weaverse/hydrogen/react-router";
 import { data, type LoaderFunctionArgs, useLoaderData } from "react-router";
 import { BreadCrumb } from "~/components/breadcrumb";
 import { Link } from "~/components/link";

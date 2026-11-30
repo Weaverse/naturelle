@@ -1,10 +1,10 @@
 import * as Accordion from "@radix-ui/react-accordion";
-import { createSchema, type HydrogenComponentProps } from "@weaverse/hydrogen";
+import { createSchema, type WeaverseComponentProps } from "@weaverse/hydrogen/react-router";
 import type { RefObject } from "react";
 import { IconCaret } from "~/components/icon";
 import { Link } from "~/components/link";
 
-interface FaqItemProps extends HydrogenComponentProps {
+interface FaqItemProps extends WeaverseComponentProps {
   question?: string;
   paragraph?: string;
   href?: string;

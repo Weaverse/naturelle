@@ -1,5 +1,5 @@
-import type { HydrogenComponentProps } from "@weaverse/hydrogen";
-import { createSchema } from "@weaverse/hydrogen";
+import type { WeaverseComponentProps } from "@weaverse/hydrogen/react-router";
+import { createSchema } from "@weaverse/hydrogen/react-router";
 import type { VariantProps } from "class-variance-authority";
 import { cva } from "class-variance-authority";
 import { clsx } from "clsx";
@@ -42,7 +42,7 @@ let variants = cva("paragraph", {
 });
 
 export interface ParagraphProps
-  extends VariantProps<typeof variants>, Partial<HydrogenComponentProps> {
+  extends VariantProps<typeof variants>, Partial<WeaverseComponentProps> {
   as?: "p" | "div";
   content: string;
   color?: string;

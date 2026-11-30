@@ -1,5 +1,5 @@
 import { getProductOptions } from "@shopify/hydrogen";
-import { useThemeSettings } from "@weaverse/hydrogen";
+import { useThemeSettings } from "@weaverse/hydrogen/react-router";
 import type {
   ProductQuery,
   ProductVariantFragmentFragment,

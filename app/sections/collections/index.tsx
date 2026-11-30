@@ -1,11 +1,11 @@
 import type { Image as ShopifyImage } from "@shopify/hydrogen/storefront-api-types";
 import {
-  type ComponentLoaderArgs,
+  type WeaverseComponentLoaderArgs,
   createSchema,
   IMAGES_PLACEHOLDERS,
   useTranslation,
   type WeaverseCollection,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import { type CSSProperties, type RefObject, useState } from "react";
 import { Grid } from "swiper/modules";
 import { Swiper, type SwiperClass, SwiperSlide } from "swiper/react";
@@ -61,7 +61,7 @@ export const COLLECTIONS_QUERY = `#graphql
 export async function loader({
   data,
   weaverse,
-}: ComponentLoaderArgs<CollectionsData>) {
+}: WeaverseComponentLoaderArgs<CollectionsData>) {
   const ids =
     data.collections
       ?.filter((collection) => Boolean(collection?.id))

@@ -1,6 +1,6 @@
 import * as Popover from "@radix-ui/react-popover";
 import { CartForm } from "@shopify/hydrogen";
-import { useTranslation } from "@weaverse/hydrogen";
+import { useTranslation } from "@weaverse/hydrogen/react-router";
 import { useState } from "react";
 import { IconCaret } from "~/components/icon";
 import type { Locale } from "~/types/type-locale";

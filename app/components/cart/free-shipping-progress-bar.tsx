@@ -1,6 +1,6 @@
 import { Money } from "@shopify/hydrogen";
 import type { CartCost } from "@shopify/hydrogen/storefront-api-types";
-import { useThemeSettings, useTranslation } from "@weaverse/hydrogen";
+import { useThemeSettings, useTranslation } from "@weaverse/hydrogen/react-router";
 import { cn } from "~/utils/cn";
 
 interface FreeShippingProgressBarProps {

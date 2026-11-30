@@ -7,7 +7,7 @@ import {
   IMAGES_PLACEHOLDERS,
   useThemeSettings,
   useTranslation,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import clsx from "clsx";
 import type {
   ProductCardFragment,

@@ -1,4 +1,4 @@
-import { IMAGES_PLACEHOLDERS, type WeaverseImage } from "@weaverse/hydrogen";
+import { IMAGES_PLACEHOLDERS, type WeaverseImage } from "@weaverse/hydrogen/react-router";
 
 /** Keep merchant-selected media and replace only empty image values. */
 export function sectionImageSource<T extends Partial<WeaverseImage>>(

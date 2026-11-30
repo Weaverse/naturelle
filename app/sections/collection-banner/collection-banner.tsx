@@ -1,14 +1,14 @@
 import { Image } from "@shopify/hydrogen";
 import {
   createSchema,
-  type HydrogenComponentProps,
+  type WeaverseComponentProps,
   type WeaverseImage,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import { useLoaderData } from "react-router";
 import type { CollectionDetailsQuery } from "storefront-api.generated";
 import { cn } from "~/utils/cn";
 
-interface CollectionBannerProps extends HydrogenComponentProps {
+interface CollectionBannerProps extends WeaverseComponentProps {
   image?: WeaverseImage;
   imagePosition: "left" | "right";
   heading?: string;

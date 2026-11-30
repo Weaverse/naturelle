@@ -1,6 +1,6 @@
 import { Pagination } from "@shopify/hydrogen";
-import type { HydrogenComponentProps } from "@weaverse/hydrogen";
-import { createSchema, useTranslation } from "@weaverse/hydrogen";
+import type { WeaverseComponentProps } from "@weaverse/hydrogen/react-router";
+import { createSchema, useTranslation } from "@weaverse/hydrogen/react-router";
 import type { RefObject } from "react";
 import { useInView } from "react-intersection-observer";
 import { useLoaderData } from "react-router";
@@ -8,7 +8,7 @@ import type { StoreCollectionsQuery } from "storefront-api.generated";
 import { Button } from "~/components/button";
 import { CollectionsLoadedOnScroll } from "./collection-loader-on-scroll";
 
-interface CollectionListProps extends HydrogenComponentProps {
+interface CollectionListProps extends WeaverseComponentProps {
   collectionsPerRow: number;
   lazyLoadImage: boolean;
 }

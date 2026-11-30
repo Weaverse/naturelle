@@ -1,15 +1,15 @@
 import { Image } from "@shopify/hydrogen";
 import type {
-  ComponentLoaderArgs,
+  WeaverseComponentLoaderArgs,
   WeaverseImage,
   WeaverseProduct,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import {
   createSchema,
   IMAGES_PLACEHOLDERS,
   useChildInstances,
   useTranslation,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import clsx from "clsx";
 import type { CSSProperties, RefObject } from "react";
 import type { ProductQuery } from "storefront-api.generated";
@@ -45,7 +45,7 @@ interface TestimonialsData {
 export const loader = async ({
   weaverse,
   data,
-}: ComponentLoaderArgs<TestimonialsData>) => {
+}: WeaverseComponentLoaderArgs<TestimonialsData>) => {
   if (!data?.product?.handle?.trim()) {
     return null;
   }

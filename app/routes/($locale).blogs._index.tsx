@@ -1,5 +1,5 @@
 import { getPaginationVariables, Pagination } from "@shopify/hydrogen";
-import { useTranslation } from "@weaverse/hydrogen";
+import { useTranslation } from "@weaverse/hydrogen/react-router";
 import {
   data,
   type LoaderFunctionArgs,

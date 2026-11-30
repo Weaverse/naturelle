@@ -1,5 +1,5 @@
 import type { Filter } from "@shopify/hydrogen/storefront-api-types";
-import { createSchema, useTranslation } from "@weaverse/hydrogen";
+import { createSchema, useTranslation } from "@weaverse/hydrogen/react-router";
 import { cva, type VariantProps } from "class-variance-authority";
 import { type RefObject, useState } from "react";
 import { useInView } from "react-intersection-observer";

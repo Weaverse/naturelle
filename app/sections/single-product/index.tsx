@@ -1,11 +1,11 @@
 import { Money, ShopPayButton } from "@shopify/hydrogen";
 import {
-  type ComponentLoaderArgs,
+  type WeaverseComponentLoaderArgs,
   createSchema,
-  type HydrogenComponentProps,
+  type WeaverseComponentProps,
   useTranslation,
   type WeaverseProduct,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import clsx from "clsx";
 import type { RefObject } from "react";
 import { useLoaderData } from "react-router";
@@ -53,7 +53,7 @@ interface SingleProductData extends SectionProps {
   enableZoom: boolean;
 }
 
-type SingleProductProps = HydrogenComponentProps<
+type SingleProductProps = WeaverseComponentProps<
   Awaited<ReturnType<typeof loader>>
 > &
   SingleProductData;
@@ -301,7 +301,7 @@ let SingleProduct = ({
 
 export default SingleProduct;
 
-export const loader = async (args: ComponentLoaderArgs<SingleProductData>) => {
+export const loader = async (args: WeaverseComponentLoaderArgs<SingleProductData>) => {
   let { weaverse, data } = args;
   let { storefront } = weaverse;
   if (!data?.product?.handle?.trim()) {

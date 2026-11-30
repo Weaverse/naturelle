@@ -4,7 +4,7 @@ import {
   createSchema,
   IMAGES_PLACEHOLDERS,
   type WeaverseImage,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import type { CSSProperties, RefObject } from "react";
 import { backgroundInputs } from "~/components/background-image";
 import { Button } from "~/components/button";

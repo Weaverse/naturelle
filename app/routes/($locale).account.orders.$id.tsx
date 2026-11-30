@@ -1,5 +1,5 @@
 import { flattenConnection, Image, Money } from "@shopify/hydrogen";
-import { useTranslation } from "@weaverse/hydrogen";
+import { useTranslation } from "@weaverse/hydrogen/react-router";
 import type { OrderLineItemFullFragment } from "customer-account-api.generated";
 import {
   type LoaderFunctionArgs,

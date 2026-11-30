@@ -1,11 +1,11 @@
 import type { Image as ShopifyImage } from "@shopify/hydrogen/storefront-api-types";
 import {
-  type ComponentLoaderArgs,
+  type WeaverseComponentLoaderArgs,
   createSchema,
   IMAGES_PLACEHOLDERS,
   useTranslation,
   type WeaverseCollection,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import type { RefObject } from "react";
 import { buttonVariants } from "~/components/button";
 import { Image } from "~/components/image";
@@ -28,7 +28,7 @@ interface PromotionGridProps
 export const loader = async ({
   data,
   weaverse,
-}: ComponentLoaderArgs<PromotionGridData>) => {
+}: WeaverseComponentLoaderArgs<PromotionGridData>) => {
   const selectedIds = [data?.firstCollection, data?.secondCollection].map(
     (collection) =>
       collection?.id ? `gid://shopify/Collection/${collection.id}` : null,

@@ -1,4 +1,4 @@
-import { createSchema, type HydrogenComponentProps } from "@weaverse/hydrogen";
+import { createSchema, type WeaverseComponentProps } from "@weaverse/hydrogen/react-router";
 import {
   CircleCheck,
   Droplet,
@@ -24,7 +24,7 @@ interface BenefitsData {
 type BenefitsLoaderData = Awaited<
   ReturnType<typeof loadProductDetailMetafield>
 >;
-type BenefitsProps = HydrogenComponentProps<BenefitsLoaderData> & BenefitsData;
+type BenefitsProps = WeaverseComponentProps<BenefitsLoaderData> & BenefitsData;
 
 export default function ProductBenefits({
   ref,

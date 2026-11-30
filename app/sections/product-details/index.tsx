@@ -1,10 +1,10 @@
-import { createSchema, type HydrogenComponentProps } from "@weaverse/hydrogen";
+import { createSchema, type WeaverseComponentProps } from "@weaverse/hydrogen/react-router";
 import type { CSSProperties, Ref } from "react";
 import { useWeaverseStudioCheck } from "~/hooks/use-weaverse-studio-check";
 import { cn } from "~/utils/cn";
 import { PRODUCT_DETAIL_METAFIELDS } from "./product-metafield";
 
-interface ProductDetailsProps extends HydrogenComponentProps {
+interface ProductDetailsProps extends WeaverseComponentProps {
   textColor: string;
   backgroundColor: string;
   style?: CSSProperties;

@@ -1,5 +1,5 @@
-import type { HydrogenComponentProps } from "@weaverse/hydrogen";
-import { createSchema, IMAGES_PLACEHOLDERS } from "@weaverse/hydrogen";
+import type { WeaverseComponentProps } from "@weaverse/hydrogen/react-router";
+import { createSchema, IMAGES_PLACEHOLDERS } from "@weaverse/hydrogen/react-router";
 import {
   type CSSProperties,
   createContext,
@@ -22,7 +22,7 @@ export const HotspotsContext = createContext<HotspotsContextValue>({
   selectItem: () => undefined,
 });
 
-interface HotspotsImageProps extends HydrogenComponentProps {
+interface HotspotsImageProps extends WeaverseComponentProps {
   image: string;
 }
 

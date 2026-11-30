@@ -1,5 +1,5 @@
 import { createHydrogenContext } from "@shopify/hydrogen";
-import { WeaverseClient } from "@weaverse/hydrogen";
+import { WeaverseClient } from "@weaverse/hydrogen/react-router";
 import { AppSession } from "~/.server/session";
 import {
   CART_MUTATION_FRAGMENT,

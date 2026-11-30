@@ -1,5 +1,5 @@
 import { Image, Money } from "@shopify/hydrogen";
-import { useTranslation } from "@weaverse/hydrogen";
+import { useTranslation } from "@weaverse/hydrogen/react-router";
 import clsx from "clsx";
 import { Link } from "~/components/link";
 import type { SearchResultItemProps } from "~/types/search-types";

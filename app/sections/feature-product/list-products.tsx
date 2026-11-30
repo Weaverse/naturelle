@@ -1,14 +1,14 @@
 import { Image } from "@shopify/hydrogen";
 import type {
-  ComponentLoaderArgs,
-  HydrogenComponentProps,
+  WeaverseComponentLoaderArgs,
+  WeaverseComponentProps,
   WeaverseCollection,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import {
   createSchema,
   IMAGES_PLACEHOLDERS,
   useTranslation,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import type { RefObject } from "react";
 import { useState } from "react";
 import { Swiper, type SwiperClass, SwiperSlide } from "swiper/react";
@@ -35,7 +35,7 @@ type FeaturedProductsData = {
 interface FeaturedProductsProps
   extends
     SlideshowArrowsProps,
-    HydrogenComponentProps<Awaited<ReturnType<typeof loader>>>,
+    WeaverseComponentProps<Awaited<ReturnType<typeof loader>>>,
     FeaturedProductsData {}
 
 const ListProducts = ({
@@ -155,7 +155,7 @@ const ListProducts = ({
 export default ListProducts;
 
 export const loader = async (
-  args: ComponentLoaderArgs<FeaturedProductsData>,
+  args: WeaverseComponentLoaderArgs<FeaturedProductsData>,
 ) => {
   let { weaverse, data } = args;
   let { language, country } = weaverse.storefront.i18n;

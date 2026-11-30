@@ -1,7 +1,7 @@
 import type { CartQueryDataReturn } from "@shopify/hydrogen";
 import { CartForm, Image } from "@shopify/hydrogen";
 import type { CartLineInput } from "@shopify/hydrogen/storefront-api-types";
-import { useThemeSettings, useTranslation } from "@weaverse/hydrogen";
+import { useThemeSettings, useTranslation } from "@weaverse/hydrogen/react-router";
 import { useEffect, useRef } from "react";
 import {
   type ActionFunctionArgs,

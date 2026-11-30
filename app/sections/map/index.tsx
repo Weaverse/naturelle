@@ -1,10 +1,10 @@
 import {
   createSchema,
-  type HydrogenComponentProps,
+  type WeaverseComponentProps,
   IMAGES_PLACEHOLDERS,
   useChildInstances,
   useTranslation,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import {
   createContext,
   type RefObject,
@@ -65,7 +65,7 @@ function MapFrame({ address }: { address: string }) {
 export default function MapSection({
   ref,
   ...props
-}: HydrogenComponentProps & MapData & { ref?: RefObject<HTMLElement | null> }) {
+}: WeaverseComponentProps & MapData & { ref?: RefObject<HTMLElement | null> }) {
   const {
     mapPosition = "right",
     heading,

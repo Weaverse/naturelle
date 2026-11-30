@@ -1,4 +1,4 @@
-import { useTranslation } from "@weaverse/hydrogen";
+import { useTranslation } from "@weaverse/hydrogen/react-router";
 import { Button } from "~/components/button";
 import { Link } from "~/components/link";
 import { ProductCard } from "~/components/product/product-card";

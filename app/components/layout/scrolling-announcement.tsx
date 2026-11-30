@@ -1,4 +1,4 @@
-import { useThemeSettings, useTranslation } from "@weaverse/hydrogen";
+import { useThemeSettings, useTranslation } from "@weaverse/hydrogen/react-router";
 import clsx from "clsx";
 import {
   type CSSProperties,

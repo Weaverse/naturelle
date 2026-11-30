@@ -1,5 +1,5 @@
 import type { CartCost } from "@shopify/hydrogen/storefront-api-types";
-import { useTranslation } from "@weaverse/hydrogen";
+import { useTranslation } from "@weaverse/hydrogen/react-router";
 import {
   useCart,
   useCartBootstrapResolved,

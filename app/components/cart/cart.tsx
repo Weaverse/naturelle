@@ -1,6 +1,6 @@
 import { CircleNotchIcon, WarningCircleIcon } from "@phosphor-icons/react";
 import { Image, Money } from "@shopify/hydrogen";
-import { useThemeSettings, useTranslation } from "@weaverse/hydrogen";
+import { useThemeSettings, useTranslation } from "@weaverse/hydrogen/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "~/components/button";
 import { PaymentMethods } from "~/components/layout/footer/payment-methods";

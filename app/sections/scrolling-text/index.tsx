@@ -1,5 +1,5 @@
-import type { HydrogenComponentProps } from "@weaverse/hydrogen";
-import { createSchema } from "@weaverse/hydrogen";
+import type { WeaverseComponentProps } from "@weaverse/hydrogen/react-router";
+import { createSchema } from "@weaverse/hydrogen/react-router";
 import { cva, type VariantProps } from "class-variance-authority";
 import type { CSSProperties, RefObject } from "react";
 import { cn } from "~/utils/cn";
@@ -14,7 +14,7 @@ let variants = cva("", {
 });
 
 export interface ScrollingProps
-  extends VariantProps<typeof variants>, HydrogenComponentProps {
+  extends VariantProps<typeof variants>, WeaverseComponentProps {
   content: string;
   textSize?: string;
   textColor?: string;

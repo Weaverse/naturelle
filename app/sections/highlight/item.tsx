@@ -1,6 +1,6 @@
 import { Image } from "@shopify/hydrogen";
-import type { HydrogenComponentProps, WeaverseImage } from "@weaverse/hydrogen";
-import { createSchema, useParentInstance } from "@weaverse/hydrogen";
+import type { WeaverseComponentProps, WeaverseImage } from "@weaverse/hydrogen/react-router";
+import { createSchema, useParentInstance } from "@weaverse/hydrogen/react-router";
 import React from "react";
 import {
   IconHighlightLeaf,
@@ -8,7 +8,7 @@ import {
   IconHighlightSparkle,
 } from "~/components/icon";
 
-interface HightlightProps extends HydrogenComponentProps {
+interface HightlightProps extends WeaverseComponentProps {
   iconImage?: WeaverseImage;
   iconColor: string;
 }

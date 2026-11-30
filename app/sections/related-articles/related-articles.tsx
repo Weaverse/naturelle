@@ -1,6 +1,6 @@
 import { Image } from "@shopify/hydrogen";
-import type { HydrogenComponentProps } from "@weaverse/hydrogen";
-import { createSchema, useTranslation } from "@weaverse/hydrogen";
+import type { WeaverseComponentProps } from "@weaverse/hydrogen/react-router";
+import { createSchema, useTranslation } from "@weaverse/hydrogen/react-router";
 import type { RefObject } from "react";
 import { Suspense } from "react";
 import { Await, useLoaderData } from "react-router";
@@ -13,7 +13,7 @@ import { DEFAULT_LOCALE } from "~/utils/const";
 import { getImageLoadingPriority } from "~/utils/image";
 import { formatDate } from "~/utils/locale";
 
-interface RelatedArticlesProps extends HydrogenComponentProps {
+interface RelatedArticlesProps extends WeaverseComponentProps {
   heading: string;
   articlesCount: number;
   showExcerpt: boolean;

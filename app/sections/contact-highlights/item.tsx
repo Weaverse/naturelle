@@ -1,14 +1,14 @@
 import {
   createSchema,
-  type HydrogenComponentProps,
+  type WeaverseComponentProps,
   useChildInstances,
   useItemInstance,
   useParentInstance,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import clsx from "clsx";
 import type { RefObject } from "react";
 
-interface ContactHighlightItemProps extends HydrogenComponentProps {
+interface ContactHighlightItemProps extends WeaverseComponentProps {
   visibleOnMobile: boolean;
   heading: string;
   description: string;

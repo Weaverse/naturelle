@@ -1,5 +1,5 @@
-import type { HydrogenComponentProps } from "@weaverse/hydrogen";
-import { createSchema, useTranslation } from "@weaverse/hydrogen";
+import type { WeaverseComponentProps } from "@weaverse/hydrogen/react-router";
+import { createSchema, useTranslation } from "@weaverse/hydrogen/react-router";
 import type { CSSProperties, RefObject } from "react";
 import { useEffect, useState } from "react";
 
@@ -32,7 +32,7 @@ let CountdownTimer = ({
   ref,
   ...props
 }: CountDownTimerData &
-  HydrogenComponentProps & { ref?: RefObject<HTMLDivElement | null> }) => {
+  WeaverseComponentProps & { ref?: RefObject<HTMLDivElement | null> }) => {
   let { textColor, endTime, ...rest } = props;
   const { t } = useTranslation();
   let [remainingTime, setRemainingTime] = useState(EMPTY_REMAINING_TIME);

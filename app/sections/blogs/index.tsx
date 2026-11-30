@@ -1,9 +1,9 @@
 import type {
-  ComponentLoaderArgs,
-  HydrogenComponentProps,
+  WeaverseComponentLoaderArgs,
+  WeaverseComponentProps,
   WeaverseBlog,
-} from "@weaverse/hydrogen";
-import { createSchema, IMAGES_PLACEHOLDERS } from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
+import { createSchema, IMAGES_PLACEHOLDERS } from "@weaverse/hydrogen/react-router";
 import { cva, type VariantProps } from "class-variance-authority";
 import type { CSSProperties, RefObject } from "react";
 import { IconCaret } from "~/components/icon";
@@ -86,7 +86,7 @@ type BlogData = {
 
 export interface BlogProps
   extends
-    HydrogenComponentProps<Awaited<ReturnType<typeof loader>>>,
+    WeaverseComponentProps<Awaited<ReturnType<typeof loader>>>,
     BlogData,
     VariantProps<typeof variants>,
     VariantProps<typeof fontSizeVariants> {}
@@ -199,7 +199,7 @@ const Blogs = ({
 
 export default Blogs;
 
-export const loader = async (args: ComponentLoaderArgs<BlogData>) => {
+export const loader = async (args: WeaverseComponentLoaderArgs<BlogData>) => {
   let { weaverse, data } = args;
   let { storefront } = weaverse;
   if (data.blogs?.handle?.trim()) {

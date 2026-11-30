@@ -3,7 +3,7 @@ import {
   getSeoMeta,
   type SeoConfig,
 } from "@shopify/hydrogen";
-import type { PageType } from "@weaverse/hydrogen";
+import type { PageType } from "@weaverse/hydrogen/react-router";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { seoPayload } from "~/.server/seo";
 import type { Storefront } from "~/types/type-locale";

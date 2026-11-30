@@ -1,4 +1,4 @@
-import { useThemeSettings, useTranslation } from "@weaverse/hydrogen";
+import { useThemeSettings, useTranslation } from "@weaverse/hydrogen/react-router";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "~/components/button";
 import { Link } from "~/components/link";

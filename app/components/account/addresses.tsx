@@ -1,6 +1,6 @@
 import { Dialog } from "@headlessui/react";
 import type { CustomerAddressInput } from "@shopify/hydrogen/customer-account-api-types";
-import { useTranslation } from "@weaverse/hydrogen";
+import { useTranslation } from "@weaverse/hydrogen/react-router";
 import type {
   AddressFragment,
   CustomerFragment,

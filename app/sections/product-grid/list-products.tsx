@@ -1,12 +1,12 @@
 import type { Image as ShopifyImage } from "@shopify/hydrogen/storefront-api-types";
 import {
-  type ComponentLoaderArgs,
+  type WeaverseComponentLoaderArgs,
   createSchema,
-  type HydrogenComponentProps,
+  type WeaverseComponentProps,
   IMAGES_PLACEHOLDERS,
   useTranslation,
   type WeaverseCollection,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import type { RefObject } from "react";
 import type { ProductCardFragment } from "storefront-api.generated";
 import { buttonVariants } from "~/components/button";
@@ -42,7 +42,7 @@ interface CollectionData {
 
 interface ProductGridListProps
   extends
-    HydrogenComponentProps<Awaited<ReturnType<typeof loader>>>,
+    WeaverseComponentProps<Awaited<ReturnType<typeof loader>>>,
     ProductGridListData {}
 
 const PRODUCT_GRID_QUERY = `#graphql
@@ -70,7 +70,7 @@ const PRODUCT_GRID_QUERY = `#graphql
 export const loader = async ({
   data,
   weaverse,
-}: ComponentLoaderArgs<ProductGridListData>) => {
+}: WeaverseComponentLoaderArgs<ProductGridListData>) => {
   if (!data?.collection?.handle?.trim()) {
     return null;
   }

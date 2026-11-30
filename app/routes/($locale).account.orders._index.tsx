@@ -4,7 +4,7 @@ import {
   Image,
   Pagination,
 } from "@shopify/hydrogen";
-import { useTranslation } from "@weaverse/hydrogen";
+import { useTranslation } from "@weaverse/hydrogen/react-router";
 import type {
   CustomerOrdersFragment,
   OrderItemFragment,

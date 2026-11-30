@@ -1,4 +1,4 @@
-import { useTranslation } from "@weaverse/hydrogen";
+import { useTranslation } from "@weaverse/hydrogen/react-router";
 import { CircleCheck } from "lucide-react";
 import { Fragment, useEffect, useRef, useState } from "react";
 import { useFetcher, useLoaderData } from "react-router";

@@ -4,7 +4,7 @@
 // Enhance TypeScript's built-in typings.
 import "@total-typescript/ts-reset";
 import type { HydrogenEnv, HydrogenSessionData } from "@shopify/hydrogen";
-import type { WeaverseClient } from "@weaverse/hydrogen";
+import type { WeaverseClient } from "@weaverse/hydrogen/react-router";
 import type { createHydrogenRouterContext } from "./app/.server/context";
 import type { I18nLocale, StoreLocalization } from "./app/types/type-locale";
 

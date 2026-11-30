@@ -5,7 +5,7 @@ import {
   Pagination,
 } from "@shopify/hydrogen";
 import type { CustomerAddressInput } from "@shopify/hydrogen/customer-account-api-types";
-import { useTranslation } from "@weaverse/hydrogen";
+import { useTranslation } from "@weaverse/hydrogen/react-router";
 import type {
   CustomerFragment,
   CustomerOrdersFragment,

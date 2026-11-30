@@ -1,5 +1,5 @@
-import type { HydrogenComponentProps } from "@weaverse/hydrogen";
-import { createSchema } from "@weaverse/hydrogen";
+import type { WeaverseComponentProps } from "@weaverse/hydrogen/react-router";
+import { createSchema } from "@weaverse/hydrogen/react-router";
 import type { CSSProperties, RefObject } from "react";
 import { Swiper, SwiperSlide } from "swiper/react";
 import { Grid } from "~/components/grid";
@@ -7,7 +7,7 @@ import "swiper/swiper-bundle.css";
 import "swiper/css/pagination";
 import { Pagination } from "swiper/modules";
 
-interface ProductPlacementItemsProps extends HydrogenComponentProps {
+interface ProductPlacementItemsProps extends WeaverseComponentProps {
   productsPerRow: number;
   thumbnailRatio: string;
   itemsSpacing: number;

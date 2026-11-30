@@ -1,8 +1,8 @@
 import {
   createSchema,
-  type HydrogenComponentProps,
+  type WeaverseComponentProps,
   IMAGES_PLACEHOLDERS,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import type { RefObject } from "react";
 import { cn } from "~/utils/cn";
 
@@ -49,7 +49,7 @@ const ImageWithTextList = ({
   children,
   className,
   ...rest
-}: HydrogenComponentProps & { ref?: RefObject<HTMLElement | null> }) => {
+}: WeaverseComponentProps & { ref?: RefObject<HTMLElement | null> }) => {
   return (
     <section
       ref={ref}
