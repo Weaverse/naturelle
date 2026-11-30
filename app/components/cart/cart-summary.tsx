@@ -1,17 +1,16 @@
 import { CircleNotchIcon, XIcon } from "@phosphor-icons/react";
 import * as Dialog from "@radix-ui/react-dialog";
+import { AnalyticsEvent, CartForm, useAnalytics } from "@shopify/hydrogen";
 import {
-  AnalyticsEvent,
-  CartForm,
-  Money,
-  useAnalytics,
-} from "@shopify/hydrogen";
-import { useThemeSettings, useTranslation } from "@weaverse/hydrogen/react-router";
+  useThemeSettings,
+  useTranslation,
+} from "@weaverse/hydrogen/react-router";
 import { type SyntheticEvent, useState } from "react";
 import { useFetcher } from "react-router";
 import { Button, buttonVariants } from "~/components/button";
 import { Input } from "~/components/input";
 import { Link } from "~/components/link";
+import { Money } from "~/components/money";
 import { Skeleton } from "~/components/skeleton";
 import { CART_CODE_APPLY_ACTION } from "~/utils/cart-code";
 import { cn } from "~/utils/cn";

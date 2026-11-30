@@ -1,4 +1,4 @@
-import { getSeoMeta, gql, type SeoConfig } from "@shopify/hydrogen";
+import { gql } from "@shopify/hydrogen";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data } from "react-router";
 import invariant from "tiny-invariant";
@@ -7,6 +7,7 @@ import { seoPayload } from "~/.server/seo";
 import { CACHE_DEFAULT, routeHeaders } from "~/utils/cache";
 import { skipRevalidationForCartActions } from "~/utils/revalidation";
 import { unwrapStorefront } from "~/utils/storefront";
+import { getSeoMeta, type SeoConfig } from "~/utils/seo-meta";
 import { WeaverseContent } from "~/weaverse";
 
 export const headers = routeHeaders;

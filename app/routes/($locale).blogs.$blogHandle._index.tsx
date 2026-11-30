@@ -1,8 +1,4 @@
-import {
-  flattenConnection,
-  getSeoMeta,
-  type SeoConfig,
-} from "@shopify/hydrogen";
+import { flattenConnection } from "@shopify/hydrogen";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data } from "react-router";
 import type { BlogQuery } from "storefront-api.generated";
@@ -15,6 +11,7 @@ import { PAGINATION_SIZE } from "~/utils/const";
 import { intlLocale } from "~/utils/locale";
 import { skipRevalidationForCartActions } from "~/utils/revalidation";
 import { unwrapStorefront } from "~/utils/storefront";
+import { getSeoMeta, type SeoConfig } from "~/utils/seo-meta";
 import { WeaverseContent } from "~/weaverse";
 
 export const headers = routeHeaders;

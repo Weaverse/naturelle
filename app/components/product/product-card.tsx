@@ -1,4 +1,4 @@
-import { Money } from "@shopify/hydrogen";
+import { Money } from "~/components/money";
 import type {
   MediaImage,
   MoneyV2,

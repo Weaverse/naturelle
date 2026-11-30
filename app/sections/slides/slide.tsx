@@ -6,9 +6,15 @@ import {
   Sparkle,
   Sun,
 } from "@phosphor-icons/react";
-import { Image } from "@shopify/hydrogen";
-import type { WeaverseComponentProps, WeaverseImage } from "@weaverse/hydrogen/react-router";
-import { createSchema, IMAGES_PLACEHOLDERS } from "@weaverse/hydrogen/react-router";
+import { ShopifyImage as Image } from "~/components/shopify-image";
+import type {
+  WeaverseComponentProps,
+  WeaverseImage,
+} from "@weaverse/hydrogen/react-router";
+import {
+  createSchema,
+  IMAGES_PLACEHOLDERS,
+} from "@weaverse/hydrogen/react-router";
 import clsx from "clsx";
 import type { CSSProperties, RefObject } from "react";
 import { useSwiper } from "swiper/react";

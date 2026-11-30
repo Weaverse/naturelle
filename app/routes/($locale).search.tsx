@@ -1,8 +1,3 @@
-import {
-  getPaginationVariables,
-  getSeoMeta,
-  type SeoConfig,
-} from "@shopify/hydrogen";
 import type { SearchSortKeys } from "@shopify/hydrogen/storefront-api-types";
 import {
   type LoaderFunctionArgs,
@@ -14,6 +9,7 @@ import SearchResults from "~/components/search-results";
 import { SEARCH_QUERY } from "~/graphql/queries";
 import { CACHE_DEFAULT } from "~/utils/cache";
 import { PAGINATION_SIZE } from "~/utils/const";
+import { getPaginationVariables } from "~/utils/pagination";
 import {
   clearFilterParams,
   clearPaginationParams,
@@ -25,6 +21,7 @@ import {
   getPriceRangeFilters,
 } from "~/utils/product-filters";
 import { skipRevalidationForCartActions } from "~/utils/revalidation";
+import { getSeoMeta, type SeoConfig } from "~/utils/seo-meta";
 import { unwrapStorefront } from "~/utils/storefront";
 
 export const shouldRevalidate = skipRevalidationForCartActions;

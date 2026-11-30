@@ -1,8 +1,3 @@
-import {
-  getPaginationVariables,
-  getSeoMeta,
-  type SeoConfig,
-} from "@shopify/hydrogen";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data as response } from "react-router";
 import invariant from "tiny-invariant";
@@ -10,7 +5,9 @@ import { seoPayload } from "~/.server/seo";
 import { ALL_PRODUCTS_QUERY } from "~/graphql/queries";
 import { CACHE_DEFAULT, routeHeaders } from "~/utils/cache";
 import { PAGINATION_SIZE } from "~/utils/const";
+import { getPaginationVariables } from "~/utils/pagination";
 import { skipRevalidationForCartActions } from "~/utils/revalidation";
+import { getSeoMeta, type SeoConfig } from "~/utils/seo-meta";
 import { unwrapStorefront } from "~/utils/storefront";
 import { WeaverseContent } from "~/weaverse";
 

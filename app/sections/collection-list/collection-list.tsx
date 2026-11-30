@@ -1,4 +1,3 @@
-import { Pagination } from "@shopify/hydrogen";
 import type { WeaverseComponentProps } from "@weaverse/hydrogen/react-router";
 import { createSchema, useTranslation } from "@weaverse/hydrogen/react-router";
 import type { RefObject } from "react";
@@ -6,6 +5,7 @@ import { useInView } from "react-intersection-observer";
 import { useLoaderData } from "react-router";
 import type { StoreCollectionsQuery } from "storefront-api.generated";
 import { Button } from "~/components/button";
+import { Pagination } from "~/components/pagination";
 import { CollectionsLoadedOnScroll } from "./collection-loader-on-scroll";
 
 interface CollectionListProps extends WeaverseComponentProps {

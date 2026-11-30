@@ -1,7 +1,10 @@
 import type { CartQueryDataReturn } from "@shopify/hydrogen";
-import { CartForm, Image } from "@shopify/hydrogen";
+import { CartForm } from "@shopify/hydrogen";
 import type { CartLineInput } from "@shopify/hydrogen/storefront-api-types";
-import { useThemeSettings, useTranslation } from "@weaverse/hydrogen/react-router";
+import {
+  useThemeSettings,
+  useTranslation,
+} from "@weaverse/hydrogen/react-router";
 import { useEffect, useRef } from "react";
 import {
   type ActionFunctionArgs,
@@ -16,6 +19,7 @@ import {
 } from "react-router";
 import { Button } from "~/components/button";
 import { CartMain } from "~/components/cart/cart";
+import { ShopifyImage as Image } from "~/components/shopify-image";
 import { IconNewsletter } from "~/components/icon";
 import { Input } from "~/components/input";
 import { CART_LINES_LIMIT } from "~/graphql/fragments";

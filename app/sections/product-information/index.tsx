@@ -1,5 +1,7 @@
 import { Disclosure } from "@headlessui/react";
-import { Money, RichText, ShopPayButton } from "@shopify/hydrogen";
+import { ShopPayButton } from "@shopify/hydrogen/react";
+import { Money } from "~/components/money";
+import { RichText } from "~/components/rich-text";
 import {
   createSchema,
   useThemeSettings,
@@ -382,10 +384,7 @@ let ProductInformation = ({
                     >
                       <ShopPayButton
                         width="100%"
-                        variantIdsAndQuantities={[
-                          { id: selectedVariant?.id, quantity },
-                        ]}
-                        storeDomain={storeDomain}
+                        variants={[{ id: selectedVariant?.id, quantity }]}
                       />
                     </div>
                   )}

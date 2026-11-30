@@ -1,4 +1,5 @@
-import { Money, ShopPayButton } from "@shopify/hydrogen";
+import { ShopPayButton } from "@shopify/hydrogen/react";
+import { Money } from "~/components/money";
 import {
   type WeaverseComponentLoaderArgs,
   createSchema,
@@ -249,13 +250,12 @@ let SingleProduct = ({
                     <div data-motion="fade-up" className="col-span-2">
                       <ShopPayButton
                         width="100%"
-                        variantIdsAndQuantities={[
+                        variants={[
                           {
                             id: selectedVariant?.id,
                             quantity,
                           },
                         ]}
-                        storeDomain={storeDomain}
                       />
                     </div>
                   )}

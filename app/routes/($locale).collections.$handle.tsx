@@ -1,10 +1,4 @@
-import {
-  AnalyticsPageType,
-  flattenConnection,
-  getPaginationVariables,
-  getSeoMeta,
-  type SeoConfig,
-} from "@shopify/hydrogen";
+import { AnalyticsPageType, flattenConnection } from "@shopify/hydrogen";
 import type { ProductCollectionSortKeys } from "@shopify/hydrogen/storefront-api-types";
 import type { MetaFunction } from "react-router";
 import { data, type LoaderFunctionArgs } from "react-router";
@@ -14,6 +8,7 @@ import { seoPayload } from "~/.server/seo";
 import { COLLECTION_QUERY } from "~/graphql/queries";
 import { CACHE_DEFAULT, routeHeaders } from "~/utils/cache";
 import { PAGINATION_SIZE } from "~/utils/const";
+import { getPaginationVariables } from "~/utils/pagination";
 import type { SortParam } from "~/utils/filter";
 import {
   getAppliedFilters,
@@ -21,6 +16,7 @@ import {
   getPriceRangeFilters,
 } from "~/utils/product-filters";
 import { skipRevalidationForCartActions } from "~/utils/revalidation";
+import { getSeoMeta, type SeoConfig } from "~/utils/seo-meta";
 import { unwrapStorefront } from "~/utils/storefront";
 import { WeaverseContent } from "~/weaverse";
 

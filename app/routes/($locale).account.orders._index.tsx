@@ -1,9 +1,4 @@
-import {
-  flattenConnection,
-  getPaginationVariables,
-  Image,
-  Pagination,
-} from "@shopify/hydrogen";
+import { flattenConnection } from "@shopify/hydrogen";
 import { useTranslation } from "@weaverse/hydrogen/react-router";
 import type {
   CustomerOrdersFragment,
@@ -16,8 +11,11 @@ import {
   useLoaderData,
 } from "react-router";
 import { Link } from "~/components/link";
+import { Pagination } from "~/components/pagination";
+import { ShopifyImage as Image } from "~/components/shopify-image";
 import { CUSTOMER_ORDERS_QUERY } from "~/graphql/customer-account/customer-orders-query";
 import { useRootLoaderData } from "~/root";
+import { getPaginationVariables } from "~/utils/pagination";
 import { DEFAULT_LOCALE } from "~/utils/const";
 import { formatDate } from "~/utils/locale";
 

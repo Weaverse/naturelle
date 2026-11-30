@@ -1,4 +1,5 @@
-import { Image, RichText } from "@shopify/hydrogen";
+import { RichText } from "~/components/rich-text";
+import { ShopifyImage as Image } from "~/components/shopify-image";
 import {
   createSchema,
   type WeaverseComponentProps,

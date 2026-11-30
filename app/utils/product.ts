@@ -1,4 +1,3 @@
-import type { MappedProductOptions } from "@shopify/hydrogen";
 import type { MoneyV2 } from "@shopify/hydrogen/storefront-api-types";
 import type { Storefront } from "~/.server/storefront";
 import { PRODUCT_QUERY, VARIANTS_QUERY } from "~/graphql/queries";
@@ -6,7 +5,7 @@ import { CACHE_DEFAULT } from "~/utils/cache";
 import { unwrapStorefront } from "~/utils/storefront";
 
 export function hasOnlyDefaultVariant(
-  productOptions: MappedProductOptions[] = [],
+  productOptions: { name: string; optionValues: { name: string }[] }[] = [],
 ) {
   if (productOptions.length === 1) {
     const option = productOptions[0];

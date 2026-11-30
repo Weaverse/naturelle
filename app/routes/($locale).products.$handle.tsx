@@ -1,7 +1,5 @@
 import {
   AnalyticsPageType,
-  getSeoMeta,
-  type SeoConfig,
   type ShopifyAnalyticsProduct,
 } from "@shopify/hydrogen";
 import { getSelectedProductOptions } from "@weaverse/hydrogen/react-router";
@@ -28,6 +26,7 @@ import type { Storefront } from "~/.server/storefront";
 import { CACHE_DEFAULT, routeHeaders } from "~/utils/cache";
 import { getJudgemeReviews } from "~/utils/judgeme";
 import { skipRevalidationForCartActions } from "~/utils/revalidation";
+import { getSeoMeta, type SeoConfig } from "~/utils/seo-meta";
 import { unwrapStorefront } from "~/utils/storefront";
 import { WeaverseContent } from "~/weaverse";
 

@@ -1,6 +1,12 @@
-import { Image } from "@shopify/hydrogen";
-import type { WeaverseComponentProps, WeaverseImage } from "@weaverse/hydrogen/react-router";
-import { createSchema, useParentInstance } from "@weaverse/hydrogen/react-router";
+import { ShopifyImage as Image } from "~/components/shopify-image";
+import type {
+  WeaverseComponentProps,
+  WeaverseImage,
+} from "@weaverse/hydrogen/react-router";
+import {
+  createSchema,
+  useParentInstance,
+} from "@weaverse/hydrogen/react-router";
 import React from "react";
 import {
   IconHighlightLeaf,

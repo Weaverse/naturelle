@@ -1,4 +1,4 @@
-import { flattenConnection, Image, Money } from "@shopify/hydrogen";
+import { flattenConnection } from "@shopify/hydrogen";
 import { useTranslation } from "@weaverse/hydrogen/react-router";
 import type { OrderLineItemFullFragment } from "customer-account-api.generated";
 import {
@@ -9,6 +9,8 @@ import {
   useLoaderData,
 } from "react-router";
 import { CUSTOMER_ORDER_QUERY } from "~/graphql/customer-account/customer-order-query";
+import { Money } from "~/components/money";
+import { ShopifyImage as Image } from "~/components/shopify-image";
 import { useRootLoaderData } from "~/root";
 import { DEFAULT_LOCALE } from "~/utils/const";
 import { formatDate, formatNumber, prefixPathWithLocale } from "~/utils/locale";

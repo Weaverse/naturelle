@@ -1,5 +1,10 @@
-import { Money, RichText, ShopPayButton } from "@shopify/hydrogen";
-import { useThemeSettings, useTranslation } from "@weaverse/hydrogen/react-router";
+import { ShopPayButton } from "@shopify/hydrogen/react";
+import { Money } from "~/components/money";
+import { RichText } from "~/components/rich-text";
+import {
+  useThemeSettings,
+  useTranslation,
+} from "@weaverse/hydrogen/react-router";
 import { useEffect, useState } from "react";
 import { useFetcher } from "react-router";
 import { Button } from "~/components/button";
@@ -220,10 +225,7 @@ export function QuickView({
                 <ShopPayButton
                   key={selectedVariant.id}
                   width="100%"
-                  variantIdsAndQuantities={[
-                    { id: selectedVariant.id, quantity },
-                  ]}
-                  storeDomain={storeDomain}
+                  variants={[{ id: selectedVariant.id, quantity }]}
                 />
               )}
             </div>

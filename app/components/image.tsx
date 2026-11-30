@@ -1,8 +1,8 @@
-import { Image as HydrogenImage } from "@shopify/hydrogen";
 import type { Image as ImageType } from "@shopify/hydrogen/storefront-api-types";
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "~/utils/cn";
+import { ShopifyImage } from "./shopify-image";
 
 type Crop = "center" | "top" | "bottom" | "left" | "right";
 
@@ -59,7 +59,7 @@ export function Image({
         className,
       )}
     >
-      <HydrogenImage
+      <ShopifyImage
         ref={hydrogenImageRef}
         className={cn(
           "[transition:filter_500ms_cubic-bezier(.4,0,.2,1)]",

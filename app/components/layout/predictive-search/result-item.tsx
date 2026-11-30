@@ -1,7 +1,8 @@
-import { Image, Money } from "@shopify/hydrogen";
 import { useTranslation } from "@weaverse/hydrogen/react-router";
 import clsx from "clsx";
 import { Link } from "~/components/link";
+import { Money } from "~/components/money";
+import { ShopifyImage as Image } from "~/components/shopify-image";
 import type { SearchResultItemProps } from "~/types/search-types";
 
 export function SearchResultItem({

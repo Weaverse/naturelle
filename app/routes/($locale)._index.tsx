@@ -1,13 +1,10 @@
-import {
-  AnalyticsPageType,
-  getSeoMeta,
-  type SeoConfig,
-} from "@shopify/hydrogen";
+import { AnalyticsPageType } from "@shopify/hydrogen";
 import type { PageType } from "@weaverse/hydrogen/react-router";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { seoPayload } from "~/.server/seo";
 import type { Storefront } from "~/.server/storefront";
 import { skipRevalidationForCartActions } from "~/utils/revalidation";
+import { getSeoMeta, type SeoConfig } from "~/utils/seo-meta";
 import { validateWeaverseData, WeaverseContent } from "~/weaverse";
 
 export const shouldRevalidate = skipRevalidationForCartActions;

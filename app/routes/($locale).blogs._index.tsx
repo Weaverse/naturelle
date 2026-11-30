@@ -1,4 +1,4 @@
-import { getPaginationVariables, gql, Pagination } from "@shopify/hydrogen";
+import { gql } from "@shopify/hydrogen";
 import { useTranslation } from "@weaverse/hydrogen/react-router";
 import {
   data,
@@ -7,7 +7,9 @@ import {
   useLoaderData,
 } from "react-router";
 import { Link } from "~/components/link";
+import { Pagination } from "~/components/pagination";
 import { CACHE_DEFAULT } from "~/utils/cache";
+import { getPaginationVariables } from "~/utils/pagination";
 import { skipRevalidationForCartActions } from "~/utils/revalidation";
 import { unwrapStorefront } from "~/utils/storefront";
 import { WeaverseContent } from "~/weaverse";

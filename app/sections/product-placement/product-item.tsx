@@ -1,10 +1,13 @@
-import { Image } from "@shopify/hydrogen";
+import { ShopifyImage as Image } from "~/components/shopify-image";
 import type {
   WeaverseComponentProps,
   WeaverseImage,
   WeaverseProduct,
 } from "@weaverse/hydrogen/react-router";
-import { createSchema, IMAGES_PLACEHOLDERS } from "@weaverse/hydrogen/react-router";
+import {
+  createSchema,
+  IMAGES_PLACEHOLDERS,
+} from "@weaverse/hydrogen/react-router";
 import type { CSSProperties, RefObject } from "react";
 import { Link } from "~/components/link";
 import { sectionImage } from "~/utils/section-placeholder";

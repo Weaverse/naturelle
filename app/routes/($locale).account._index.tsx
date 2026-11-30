@@ -1,9 +1,4 @@
-import {
-  flattenConnection,
-  getPaginationVariables,
-  Image,
-  Pagination,
-} from "@shopify/hydrogen";
+import { flattenConnection } from "@shopify/hydrogen";
 import type { CustomerAddressInput } from "@shopify/hydrogen/customer-account-api-types";
 import { useTranslation } from "@weaverse/hydrogen/react-router";
 import type {
@@ -24,6 +19,8 @@ import {
 } from "react-router";
 import Addresses from "~/components/account/addresses";
 import { Link } from "~/components/link";
+import { Pagination } from "~/components/pagination";
+import { ShopifyImage as Image } from "~/components/shopify-image";
 import {
   CREATE_ADDRESS_MUTATION,
   DELETE_ADDRESS_MUTATION,
@@ -31,6 +28,7 @@ import {
 } from "~/graphql/customer-account/customer-address-mutations";
 import { CUSTOMER_ORDERS_QUERY } from "~/graphql/customer-account/customer-orders-query";
 import { useRootLoaderData } from "~/root";
+import { getPaginationVariables } from "~/utils/pagination";
 import { DEFAULT_LOCALE } from "~/utils/const";
 import { formatDate } from "~/utils/locale";
 

@@ -1,11 +1,4 @@
-import {
-  Analytics,
-  type CartReturn,
-  getSeoMeta,
-  Image,
-  type SeoConfig,
-  useNonce,
-} from "@shopify/hydrogen";
+import { Analytics, type CartReturn, useNonce } from "@shopify/hydrogen";
 import {
   IMAGES_PLACEHOLDERS,
   useTranslation,
@@ -34,7 +27,9 @@ import { Header } from "~/components/layout/header";
 import { CustomAnalytics } from "~/components/root/analytics";
 import { GlobalLoading } from "~/components/root/global-loading";
 import { Preloader } from "~/components/root/preloader";
+import { ShopifyImage as Image } from "~/components/shopify-image";
 import { skipRevalidationForCartActions } from "~/utils/revalidation";
+import { getSeoMeta, type SeoConfig } from "~/utils/seo-meta";
 import tailwind from "./styles/app.css?url";
 import { GlobalStyle } from "./weaverse/style";
 import "@fontsource-variable/montserrat";

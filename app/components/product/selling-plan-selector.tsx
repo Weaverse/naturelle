@@ -1,4 +1,4 @@
-import { Money } from "@shopify/hydrogen";
+import { Money } from "~/components/money";
 import { useTranslation } from "@weaverse/hydrogen/react-router";
 import clsx from "clsx";
 import type { SellingPlanGroupFragment } from "storefront-api.generated";

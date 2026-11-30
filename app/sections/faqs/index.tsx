@@ -1,5 +1,5 @@
 import * as Accordion from "@radix-ui/react-accordion";
-import { Image } from "@shopify/hydrogen";
+import { ShopifyImage as Image } from "~/components/shopify-image";
 import {
   createSchema,
   IMAGES_PLACEHOLDERS,

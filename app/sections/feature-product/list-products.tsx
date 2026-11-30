@@ -1,4 +1,4 @@
-import { Image } from "@shopify/hydrogen";
+import { ShopifyImage as Image } from "~/components/shopify-image";
 import type {
   WeaverseComponentLoaderArgs,
   WeaverseComponentProps,
