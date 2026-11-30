@@ -160,7 +160,7 @@ export function ReviewForm({
 
         <Button
           variant="primary"
-          className="min-h-12 self-center rounded-lg px-6"
+          className="self-center rounded-lg"
           onClick={() => {
             setMessage("");
             setIsSuccessVisible(false);
@@ -310,7 +310,7 @@ export function ReviewForm({
               <Button
                 type="button"
                 variant="custom"
-                className="rounded-xl border-0 bg-transparent"
+                className="border-0 bg-transparent"
                 onClick={() => setIsFormVisible(false)}
               >
                 {t("actions.cancel")}
@@ -319,7 +319,6 @@ export function ReviewForm({
                 type="submit"
                 loading={isSubmitting}
                 disabled={rating === 0 || isSubmitting}
-                className="rounded-xl"
               >
                 {t("reviews.submitReview")}
               </Button>
