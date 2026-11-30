@@ -1,6 +1,6 @@
 # Changelog
 
-## 2026.11.29
+## 2026.11.30
 
 This catch-up release includes all Naturelle changes since `v3.0.0` and moves
 the theme from semantic version tags to date-based versions.
@@ -41,4 +41,4 @@ the theme from semantic version tags to date-based versions.
 ---
 
 > Versioning switched from semver (`v3.0.0`) to date-based versions
-> (`vYYYY.M.D`) on 2026.11.29.
+> (`vYYYY.M.D`) on 2026.11.30.
