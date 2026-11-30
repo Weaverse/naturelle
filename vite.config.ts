@@ -1,5 +1,5 @@
 import { reactRouter } from "@react-router/dev/vite";
-import { hydrogen } from "@shopify/hydrogen/vite";
+import { localHttps } from "@shopify/hydrogen/vite";
 import { oxygen } from "@shopify/mini-oxygen/vite";
 import tailwindcss from "@tailwindcss/vite";
 import { fileURLToPath } from "node:url";
@@ -379,8 +379,10 @@ export default defineConfig(({ isSsrBuild }) => ({
   fmt: FMT,
   lint: LINT,
   plugins: [
-    hydrogen(),
-    oxygen(),
+    // Customer Account OAuth needs an HTTPS origin; `npm run dev:https`
+    // serves https://local.tryhydrogen.dev with local certificates.
+    localHttps({ enabled: process.env.npm_lifecycle_event === "dev:https" }),
+    ...oxygen(),
     reactRouter(),
     tailwindcss(),
     ssrStubClientOnlyModules(),

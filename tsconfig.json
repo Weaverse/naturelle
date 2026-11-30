@@ -23,8 +23,8 @@
     "skipLibCheck": true,
     "types": [
       "@shopify/oxygen-workers-types",
+      "node",
       "react-router",
-      "@shopify/hydrogen/react-router-types",
       "vite/client"
     ],
     "paths": {
@@ -36,6 +36,11 @@
     },
     "noEmit": true,
     "allowSyntheticDefaultImports": true,
-    "verbatimModuleSyntax": true
+    "verbatimModuleSyntax": true,
+    "plugins": [
+      {
+        "name": "@shopify/hydrogen/ts-plugin"
+      }
+    ]
   }
 }
