@@ -236,7 +236,7 @@ export function ReviewForm({
                   name="email"
                   placeholder="laura@mymail.com"
                   autoComplete="email"
-                  className="rounded-lg"
+                  className="rounded-lg text-base font-normal tracking-[-0.16px]"
                 />
                 <span className="block font-normal text-text-subtle text-xs">
                   {t("reviews.emailPrivacy")}
@@ -255,7 +255,7 @@ export function ReviewForm({
                   name="name"
                   placeholder="Laura"
                   autoComplete="name"
-                  className="rounded-lg"
+                  className="rounded-lg text-base font-normal tracking-[-0.16px]"
                 />
               </label>
 
@@ -269,7 +269,8 @@ export function ReviewForm({
                   id={`${formId}-title`}
                   type="text"
                   name="title"
-                  className="rounded-lg"
+                  placeholder={t("reviews.reviewTitlePlaceholder")}
+                  className="rounded-lg text-base font-normal tracking-[-0.16px]"
                 />
               </label>
 
@@ -287,7 +288,7 @@ export function ReviewForm({
                   value={reviewBody}
                   onChange={(event) => setReviewBody(event.target.value)}
                   placeholder={t("reviews.reviewPlaceholder")}
-                  className="h-40 w-full resize-y rounded-xl border border-border-subtle bg-transparent px-3 py-3 font-normal outline-none placeholder:text-text-subtle focus-visible:border-border"
+                  className="h-40 w-full resize-y rounded-xl border border-border-subtle bg-transparent px-3 py-3 font-normal tracking-[-0.16px] outline-none placeholder:text-text-subtle focus-visible:border-border"
                 />
                 <span className="flex justify-between font-normal text-text-subtle text-xs">
                   <span>{t("reviews.opinionHint")}</span>
