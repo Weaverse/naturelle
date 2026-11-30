@@ -13,9 +13,11 @@ import {
 import { cartHandlers } from "~/.server/cart";
 import { Button } from "~/components/button";
 import { CartMain } from "~/components/cart/cart";
+import { useCart } from "~/components/cart/cart-store";
 import { IconNewsletter } from "~/components/icon";
 import { Input } from "~/components/input";
 import { ShopifyImage as Image } from "~/components/shopify-image";
+import { CartView } from "~/components/root/analytics-views";
 import { useWeaverseStudioCheck } from "~/hooks/use-weaverse-studio-check";
 import { useRootLoaderData } from "~/root";
 import { usePrefixPathWithLocale } from "~/utils/locale";
@@ -37,6 +39,8 @@ export default function Cart() {
   const { t } = useTranslation();
   const { cartBannerImage } = useThemeSettings();
   const { cart } = useLoaderData<typeof loader>();
+  const storeCart = useCart((state) => state.data);
+  const cartLoading = useCart((state) => state.loading);
 
   return (
     <main className="cart flex flex-col">
@@ -61,6 +65,7 @@ export default function Cart() {
         </div>
       </div>
       <CartNewsletter />
+      <CartView cart={storeCart} ready={!cartLoading} />
     </main>
   );
 }

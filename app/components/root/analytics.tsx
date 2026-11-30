@@ -1,105 +1,108 @@
-import {
-  AnalyticsEvent,
-  type CartUpdatePayload,
-  type PageViewPayload,
-  type ProductViewPayload,
-  useAnalytics,
-  useNonce,
-} from "@shopify/hydrogen";
-import { useEffect, useRef } from "react";
+import { AnalyticsEvent, type AnalyticsCart } from "@shopify/hydrogen";
+import { useEffect } from "react";
 import { useRouteLoaderData } from "react-router";
 import type { RootLoader } from "~/root";
+import { useNonce } from "~/utils/csp";
 
-const GTM_ADAPTER_NAME = "Google Tag Manager";
 const GTM_FALLBACK_DELAY_MS = 8000;
 const GTM_ID_PATTERN = /^GTM-[A-Z0-9]+$/i;
 const GTM_SCRIPT_ID = "google-tag-manager";
 const INTENT_EVENTS = ["pointerdown", "keydown", "touchstart", "scroll"];
+let gtmDestinationAdded = false;
 
-export function CustomAnalytics() {
+function getDataLayer() {
+  const target = window as typeof window & { dataLayer?: unknown[] };
+  target.dataLayer ??= [];
+  return target.dataLayer;
+}
+
+function addGtmDestination() {
+  const bus = window.Shopify?.analytics;
+  if (gtmDestinationAdded || !bus) return;
+  gtmDestinationAdded = true;
+  bus.addDestination({
+    name: "gtm",
+    setup({ subscribe }) {
+      subscribe(AnalyticsEvent.PAGE_VIEWED, (data) => {
+        getDataLayer().push({
+          event: "page_viewed",
+          page_path: getSafePath(data.url),
+        });
+      });
+      subscribe(AnalyticsEvent.PRODUCT_VIEWED, (data) => {
+        const product = data.products?.[0];
+        getDataLayer().push({
+          event: "product_viewed",
+          product_id: product?.id,
+          product_name: product?.title,
+          product_price: product?.price?.amount,
+        });
+      });
+      subscribe(AnalyticsEvent.COLLECTION_VIEWED, (data) => {
+        getDataLayer().push({
+          event: "collection_viewed",
+          collection_handle: data.collection?.handle,
+        });
+      });
+      subscribe(AnalyticsEvent.CART_VIEWED, (data) => {
+        getDataLayer().push({
+          event: "cart_viewed",
+          cart_total: getCartTotal(data.cart),
+          cart_total_quantity: getCartQuantity(data.cart),
+        });
+      });
+      subscribe(AnalyticsEvent.CART_UPDATED, (data) => {
+        getDataLayer().push({
+          event: "cart_updated",
+          cart_total: getCartTotal(data.cart),
+          cart_total_quantity: getCartQuantity(data.cart),
+        });
+      });
+      subscribe(AnalyticsEvent.PRODUCT_ADD_TO_CART, () => {
+        getDataLayer().push({ event: "add_to_cart" });
+      });
+      subscribe(AnalyticsEvent.PRODUCT_REMOVED_FROM_CART, () => {
+        getDataLayer().push({ event: "remove_from_cart" });
+      });
+      subscribe(AnalyticsEvent.SEARCH_VIEWED, () => {
+        getDataLayer().push({ event: "search_viewed" });
+      });
+    },
+  });
+}
+
+function getCartTotal(cart: AnalyticsCart | null) {
+  const total = cart?.cost?.totalAmount as { amount?: string } | undefined;
+  return total?.amount;
+}
+
+function getCartQuantity(cart: AnalyticsCart | null) {
+  if (!cart) return undefined;
+  const lines =
+    cart.lines.nodes ?? cart.lines.edges?.map(({ node }) => node) ?? [];
+  return lines.reduce((total, line) => total + line.quantity, 0);
+}
+
+function canLoadGtm() {
+  return (
+    window.Shopify?.customerPrivacy?.analyticsProcessingAllowed?.() === true
+  );
+}
+
+export function CustomAnalytics(): null {
+  const nonce = useNonce();
   const rootData = useRouteLoaderData<RootLoader>("root");
   const id = rootData?.googleGtmID?.trim();
 
-  if (!(id && GTM_ID_PATTERN.test(id))) {
-    return null;
-  }
-
-  return <GoogleTagManagerAdapter id={id} />;
-}
-
-function GoogleTagManagerAdapter({ id }: { id: string }) {
-  const { canTrack, register, subscribe } = useAnalytics();
-  const nonce = useNonce();
-  const { ready } = register(GTM_ADAPTER_NAME);
-  const didSubscribe = useRef(false);
+  useEffect(() => {
+    if (!(id && GTM_ID_PATTERN.test(id))) return;
+    getDataLayer();
+    addGtmDestination();
+  }, [id]);
 
   useEffect(() => {
-    if (didSubscribe.current) {
-      return;
-    }
-    didSubscribe.current = true;
-    window.dataLayer = window.dataLayer || [];
+    if (!(id && GTM_ID_PATTERN.test(id))) return;
 
-    function pushEvent(event: Record<string, unknown>) {
-      if (canTrack()) {
-        window.dataLayer.push(event);
-      }
-    }
-
-    subscribe(AnalyticsEvent.PAGE_VIEWED, (data: PageViewPayload) => {
-      pushEvent({
-        event: "page_viewed",
-        page_path: getSafePath(data.url),
-      });
-    });
-    subscribe(AnalyticsEvent.PRODUCT_VIEWED, (data: ProductViewPayload) => {
-      pushEvent({
-        event: "product_viewed",
-        product_id: data.products?.[0]?.id,
-        product_name: data.products?.[0]?.title,
-        product_price: data.products?.[0]?.price,
-        product_path: getSafePath(data.products?.[0]?.url),
-      });
-    });
-    subscribe(AnalyticsEvent.COLLECTION_VIEWED, (data) => {
-      pushEvent({
-        event: "collection_viewed",
-        collection_handle: data.collection?.handle,
-      });
-    });
-    subscribe(AnalyticsEvent.CART_VIEWED, (data) => {
-      pushEvent({
-        event: "cart_viewed",
-        cart_total: data.cart?.cost?.totalAmount?.amount,
-        cart_total_quantity: data.cart?.totalQuantity,
-      });
-    });
-    subscribe(AnalyticsEvent.CART_UPDATED, (data: CartUpdatePayload) => {
-      pushEvent({
-        event: "cart_updated",
-        cart_total: data.cart?.cost?.totalAmount?.amount,
-        cart_total_quantity: data.cart?.totalQuantity,
-      });
-    });
-    subscribe(AnalyticsEvent.PRODUCT_ADD_TO_CART, () => {
-      pushEvent({ event: "add_to_cart" });
-    });
-    subscribe(AnalyticsEvent.PRODUCT_REMOVED_FROM_CART, () => {
-      pushEvent({ event: "remove_from_cart" });
-    });
-    subscribe(AnalyticsEvent.SEARCH_VIEWED, () => {
-      pushEvent({ event: "search_viewed" });
-    });
-    subscribe(AnalyticsEvent.CUSTOM_EVENT, (data) => {
-      if (data.eventName === "checkout_started") {
-        pushEvent({ event: "checkout_started" });
-      }
-    });
-
-    ready();
-  }, [canTrack, ready, subscribe]);
-
-  useEffect(() => {
     let didLoad = Boolean(document.getElementById(GTM_SCRIPT_ID));
     let didSchedule = false;
     let fallbackTimer: number | undefined;
@@ -115,19 +118,12 @@ function GoogleTagManagerAdapter({ id }: { id: string }) {
     }
 
     function loadGtm() {
-      if (didLoad) {
-        return;
-      }
-
       cleanupIntentEvents();
       didSchedule = false;
-      if (!canTrack()) {
-        return;
-      }
+      if (didLoad || !canLoadGtm()) return;
 
       didLoad = true;
-      window.dataLayer = window.dataLayer || [];
-      window.dataLayer.push({ "gtm.start": Date.now(), event: "gtm.js" });
+      getDataLayer().push({ "gtm.start": Date.now(), event: "gtm.js" });
 
       const script = document.createElement("script");
       script.async = true;
@@ -138,10 +134,7 @@ function GoogleTagManagerAdapter({ id }: { id: string }) {
     }
 
     function scheduleGtm() {
-      if (didLoad || didSchedule || !canTrack()) {
-        return;
-      }
-
+      if (didLoad || didSchedule || !canLoadGtm()) return;
       didSchedule = true;
       for (const event of INTENT_EVENTS) {
         window.addEventListener(event, loadGtm, {
@@ -164,16 +157,13 @@ function GoogleTagManagerAdapter({ id }: { id: string }) {
       );
       document.removeEventListener("visitorConsentCollected", scheduleGtm);
     };
-  }, [canTrack, id, nonce]);
+  }, [id, nonce]);
 
   return null;
 }
 
 function getSafePath(url: unknown) {
-  if (typeof url !== "string" || !url) {
-    return undefined;
-  }
-
+  if (typeof url !== "string" || !url) return undefined;
   try {
     return new URL(url, window.location.origin).pathname;
   } catch {

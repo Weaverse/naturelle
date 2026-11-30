@@ -1,4 +1,9 @@
-import { getShopAnalytics, gql } from "@shopify/hydrogen";
+import {
+  type ConsentConfig,
+  gql,
+  type ShopifyScriptsI18n,
+  type ShopifyScriptsShop,
+} from "@shopify/hydrogen";
 import type { AppLoadContext, LoaderFunctionArgs } from "react-router";
 import invariant from "tiny-invariant";
 import { seoPayload } from "~/.server/seo";
@@ -38,16 +43,12 @@ export async function loadCriticalData({
   return {
     layout,
     seo,
-    shop: getShopAnalytics({
-      storefront,
-      publicStorefrontId: env.PUBLIC_STOREFRONT_ID,
-    }),
+    shopifyScripts: getShopifyScriptsConfig(context, layout.shop.id),
     consent: {
-      checkoutDomain: env.PUBLIC_CHECKOUT_DOMAIN,
       storefrontAccessToken: env.PUBLIC_STOREFRONT_API_TOKEN,
-      withPrivacyBanner: false,
-      country: storefront.i18n.country,
-      language: storefront.i18n.language,
+      mode: "default-banner",
+    } satisfies Pick<ConsentConfig, "mode"> & {
+      storefrontAccessToken?: string;
     },
     selectedLocale: localization.selectedLocale,
     availableLocales: localization.availableLocales,
@@ -64,6 +65,30 @@ export async function loadCriticalData({
         env.KLAVIYO_PRIVATE_API_TOKEN && env.KLAVIYO_NEWSLETTER_LIST_ID,
       ),
     },
+  };
+}
+
+function getShopifyScriptsConfig(
+  { storefront, env }: AppLoadContext,
+  shopGid: string,
+) {
+  const storefrontId = env.PUBLIC_STOREFRONT_ID || "";
+  const shop: ShopifyScriptsShop = {
+    shopId: env.SHOP_ID || shopGid,
+    storefrontId,
+    myshopifyDomain: env.PUBLIC_STORE_DOMAIN,
+  };
+  const i18n: ShopifyScriptsI18n = {
+    country: storefront.i18n.country,
+    language: storefront.i18n.language,
+    pathPrefix: storefront.i18n.pathPrefix,
+    currency: storefront.i18n.currency,
+  };
+  return {
+    shop,
+    i18n,
+    channel: storefrontId ? ("hydrogen" as const) : ("headless" as const),
+    shopifyAnalytics: storefrontId !== "",
   };
 }
 

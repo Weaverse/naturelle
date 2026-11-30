@@ -1,4 +1,3 @@
-import { AnalyticsPageType } from "@shopify/hydrogen";
 import type { PageType } from "@weaverse/hydrogen/react-router";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { seoPayload } from "~/.server/seo";
@@ -25,9 +24,6 @@ export async function loader({ context, params }: LoaderFunctionArgs) {
 
   return {
     weaverseData,
-    analytics: {
-      pageType: AnalyticsPageType.home,
-    },
     seo,
   };
 }

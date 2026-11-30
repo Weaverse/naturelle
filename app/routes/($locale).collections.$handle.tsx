@@ -1,7 +1,7 @@
-import { AnalyticsPageType, flattenConnection } from "@shopify/hydrogen";
+import { flattenConnection } from "@shopify/hydrogen";
 import type { ProductCollectionSortKeys } from "@shopify/hydrogen/storefront-api-types";
 import type { MetaFunction } from "react-router";
-import { data, type LoaderFunctionArgs } from "react-router";
+import { data, type LoaderFunctionArgs, useLoaderData } from "react-router";
 import invariant from "tiny-invariant";
 import { redirectIfHandleIsLocalized } from "~/.server/redirect";
 import { seoPayload } from "~/.server/seo";
@@ -19,6 +19,7 @@ import { skipRevalidationForCartActions } from "~/utils/revalidation";
 import { getSeoMeta, type SeoConfig } from "~/utils/seo-meta";
 import { unwrapStorefront } from "~/utils/storefront";
 import { WeaverseContent } from "~/weaverse";
+import { CollectionView } from "~/components/root/analytics-views";
 
 export const headers = routeHeaders;
 export const shouldRevalidate = skipRevalidationForCartActions;
@@ -85,11 +86,6 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
     collection,
     appliedFilters,
     collections: flattenConnection(collections),
-    analytics: {
-      pageType: AnalyticsPageType.collection,
-      handle,
-      resourceId: collection.id,
-    },
     seo,
     weaverseData,
   });
@@ -99,7 +95,15 @@ export const meta: MetaFunction<typeof loader> = ({ data: loaderData }) => {
   return getSeoMeta(loaderData?.seo as SeoConfig);
 };
 export default function Collection() {
-  return <WeaverseContent />;
+  const { collection } = useLoaderData<typeof loader>();
+  return (
+    <>
+      <CollectionView
+        collection={{ id: collection.id, handle: collection.handle }}
+      />
+      <WeaverseContent />
+    </>
+  );
 }
 
 export function getSortValuesFromParam(sortParam: SortParam | null): {

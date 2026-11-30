@@ -3,9 +3,11 @@ import {
   type LoaderFunctionArgs,
   type MetaFunction,
   redirect,
+  useLoaderData,
 } from "react-router";
 import { seoPayload } from "~/.server/seo";
 import SearchResults from "~/components/search-results";
+import { SearchView } from "~/components/root/analytics-views";
 import { SEARCH_QUERY } from "~/graphql/queries";
 import { CACHE_DEFAULT } from "~/utils/cache";
 import { PAGINATION_SIZE } from "~/utils/const";
@@ -164,7 +166,16 @@ export const meta: MetaFunction<typeof loader> = ({ data: loaderData }) => {
   return getSeoMeta(loaderData?.seo as SeoConfig);
 };
 export default function Search() {
-  return <SearchResults />;
+  const { searchTerm, products } = useLoaderData<typeof loader>();
+  return (
+    <>
+      <SearchView
+        searchTerm={searchTerm}
+        searchResults={{ totalCount: products?.nodes.length ?? 0 }}
+      />
+      <SearchResults />
+    </>
+  );
 }
 
 function getSearchSortValuesFromParam(sortParam: SortParam | null): {

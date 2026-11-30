@@ -1,7 +1,4 @@
-import {
-  AnalyticsPageType,
-  type ShopifyAnalyticsProduct,
-} from "@shopify/hydrogen";
+import type { ProductPayload } from "@shopify/hydrogen";
 import { getSelectedProductOptions } from "@weaverse/hydrogen/react-router";
 import { useEffect } from "react";
 import {
@@ -29,6 +26,7 @@ import { skipRevalidationForCartActions } from "~/utils/revalidation";
 import { getSeoMeta, type SeoConfig } from "~/utils/seo-meta";
 import { unwrapStorefront } from "~/utils/storefront";
 import { WeaverseContent } from "~/weaverse";
+import { ProductView } from "~/components/root/analytics-views";
 
 export const headers = routeHeaders;
 export const shouldRevalidate = skipRevalidationForCartActions;
@@ -96,13 +94,16 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
   const firstVariant = product.variants.nodes[0];
   const selectedVariant = product.selectedVariant ?? firstVariant;
 
-  const productAnalytics: ShopifyAnalyticsProduct = {
-    productGid: product.id,
-    variantGid: selectedVariant.id,
-    name: product.title,
-    variantName: selectedVariant.title,
-    brand: product.vendor,
-    price: selectedVariant.price.amount,
+  const productAnalytics: ProductPayload = {
+    id: product.id,
+    variantId: selectedVariant.id,
+    title: product.title,
+    variantTitle: selectedVariant.title,
+    vendor: product.vendor,
+    price: selectedVariant.price,
+    quantity: 1,
+    sku: selectedVariant.sku,
+    productType: product.productType,
   };
 
   const seo = seoPayload.product({
@@ -118,10 +119,7 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
     storeDomain: shop.primaryDomain.url,
     recommended,
     analytics: {
-      pageType: AnalyticsPageType.product,
-      resourceId: product.id,
       products: [productAnalytics],
-      totalValue: Number.parseFloat(selectedVariant.price.amount),
     },
     seo,
     weaverseData,
@@ -161,7 +159,13 @@ let useApplyFirstVariant = () => {
 
 export default function Product() {
   useApplyFirstVariant();
-  return <WeaverseContent />;
+  const { analytics } = useLoaderData<typeof loader>();
+  return (
+    <>
+      <ProductView products={analytics.products} />
+      <WeaverseContent />
+    </>
+  );
 }
 
 async function getRecommendedProducts(
