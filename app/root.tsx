@@ -1,4 +1,4 @@
-import { Analytics, type CartReturn, useNonce } from "@shopify/hydrogen";
+import { Analytics, useNonce } from "@shopify/hydrogen";
 import {
   IMAGES_PLACEHOLDERS,
   useTranslation,
@@ -20,8 +20,7 @@ import {
   useRouteLoaderData,
 } from "react-router";
 import { Button } from "~/components/button";
-import { CartStoreSync } from "~/components/cart/cart-sync";
-import { useCartStore } from "~/components/cart/store";
+import { CartProvider } from "~/components/cart/cart-store";
 import { Footer } from "~/components/layout/footer";
 import { Header } from "~/components/layout/header";
 import { CustomAnalytics } from "~/components/root/analytics";
@@ -93,7 +92,6 @@ export const Layout = withWeaverse(function RootLayout({
   const { t } = useTranslation();
   const data = useRouteLoaderData<RootLoader>("root");
   const locale = data?.selectedLocale ?? DEFAULT_LOCALE;
-  const serverCart = useCartStore((state) => state.serverCart);
 
   // Bypass Weaverse theme layout for Hydrogen dev tools
   if (
@@ -118,24 +116,21 @@ export const Layout = withWeaverse(function RootLayout({
         className="transition-opacity !opacity-100 duration-300"
       >
         {data ? (
-          <Analytics.Provider
-            cart={serverCart as unknown as CartReturn}
-            shop={data.shop}
-            consent={data.consent}
-          >
-            <CartStoreSync />
-            <a href="#mainContent" className="sr-only">
-              {t("accessibility.skipToContent")}
-            </a>
-            <Fragment key={`${locale.language}-${locale.country}`}>
-              <Header />
-              <main id="mainContent" className="grow">
-                {children}
-              </main>
-              <Footer />
-            </Fragment>
-            <CustomAnalytics />
-          </Analytics.Provider>
+          <CartProvider>
+            <Analytics.Provider shop={data.shop} consent={data.consent}>
+              <a href="#mainContent" className="sr-only">
+                {t("accessibility.skipToContent")}
+              </a>
+              <Fragment key={`${locale.language}-${locale.country}`}>
+                <Header />
+                <main id="mainContent" className="grow">
+                  {children}
+                </main>
+                <Footer />
+              </Fragment>
+              <CustomAnalytics />
+            </Analytics.Provider>
+          </CartProvider>
         ) : (
           children
         )}

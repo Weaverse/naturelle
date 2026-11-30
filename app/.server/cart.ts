@@ -1,0 +1,335 @@
+import {
+  createCartServerHandlers,
+  createShopifyRouteHandler,
+  getCartId,
+  gql,
+  type ShopifyRouteHandlerContext,
+  type ShopifyRouteHandlerResult,
+} from "@shopify/hydrogen";
+import type { Storefront } from "~/.server/storefront";
+import { CACHE_NONE } from "~/utils/cache";
+import {
+  CART_BUYER_IDENTITY_PATH,
+  CART_GIFT_CARDS_PATH,
+} from "~/utils/cart-code";
+import { safeRedirectPath } from "~/utils/misc";
+
+const CART_FRAGMENT = gql(`
+  fragment CartFragment on Cart {
+    appliedGiftCards {
+      id
+      lastCharacters
+      amountUsed {
+        amount
+        currencyCode
+      }
+    }
+    buyerIdentity {
+      countryCode
+      email
+      phone
+    }
+    lines(first: 250) {
+      pageInfo {
+        hasNextPage
+      }
+      nodes {
+        discountAllocations {
+          discountedAmount {
+            amount
+            currencyCode
+          }
+          targetType
+        }
+        allDiscountAllocations: discountAllocations(lineLevelOnly: false) {
+          discountedAmount {
+            amount
+            currencyCode
+          }
+          targetType
+        }
+        sellingPlanAllocation {
+          sellingPlan {
+            name
+          }
+        }
+        merchandise {
+          ... on ProductVariant {
+            availableForSale
+            requiresShipping
+            price {
+              amount
+              currencyCode
+            }
+            compareAtPrice {
+              amount
+              currencyCode
+            }
+          }
+        }
+      }
+    }
+  }
+`);
+
+export const cartHandlers = createCartServerHandlers({
+  fragment: CART_FRAGMENT,
+});
+
+type CartContext = Omit<ShopifyRouteHandlerContext, "sessionManager">;
+type CartUserError = {
+  code?: string | null;
+  field?: string[] | null;
+  message: string;
+};
+
+const CART_BUYER_IDENTITY_UPDATE = gql(`
+  mutation NaturelleCartBuyerIdentityUpdate(
+    $cartId: ID!
+    $buyerIdentity: CartBuyerIdentityInput!
+    $country: CountryCode
+    $language: LanguageCode
+  ) @inContext(country: $country, language: $language) {
+    cartBuyerIdentityUpdate(cartId: $cartId, buyerIdentity: $buyerIdentity) {
+      cart {
+        checkoutUrl
+      }
+      userErrors {
+        code
+        field
+        message
+      }
+    }
+  }
+`);
+
+const CART_GIFT_CARDS_ADD = gql(`
+  mutation NaturelleCartGiftCardsAdd(
+    $cartId: ID!
+    $giftCardCodes: [String!]!
+    $country: CountryCode
+    $language: LanguageCode
+  ) @inContext(country: $country, language: $language) {
+    cartGiftCardCodesAdd(cartId: $cartId, giftCardCodes: $giftCardCodes) {
+      cart {
+        appliedGiftCards {
+          id
+          lastCharacters
+        }
+      }
+      userErrors {
+        code
+        field
+        message
+      }
+    }
+  }
+`);
+
+const CART_GIFT_CARDS_REMOVE = gql(`
+  mutation NaturelleCartGiftCardsRemove(
+    $cartId: ID!
+    $appliedGiftCardIds: [ID!]!
+    $country: CountryCode
+    $language: LanguageCode
+  ) @inContext(country: $country, language: $language) {
+    cartGiftCardCodesRemove(
+      cartId: $cartId
+      appliedGiftCardIds: $appliedGiftCardIds
+    ) {
+      userErrors {
+        code
+        field
+        message
+      }
+    }
+  }
+`);
+
+const CART_GIFT_CARDS_QUERY = gql(`
+  query NaturelleCartGiftCards(
+    $cartId: ID!
+    $country: CountryCode
+    $language: LanguageCode
+  ) @inContext(country: $country, language: $language) {
+    cart(id: $cartId) {
+      appliedGiftCards {
+        id
+      }
+    }
+  }
+`);
+
+function isFormRequest(request: Request) {
+  const contentType = request.headers.get("Content-Type") ?? "";
+  return (
+    contentType.includes("application/x-www-form-urlencoded") ||
+    contentType.includes("multipart/form-data")
+  );
+}
+
+async function readRequestBody(request: Request) {
+  if (isFormRequest(request)) {
+    return { form: await request.formData(), json: null };
+  }
+  return {
+    form: null,
+    json: (await request.json().catch(() => null)) as Record<
+      string,
+      unknown
+    > | null,
+  };
+}
+
+function formRedirect(
+  request: Request,
+  redirectTo: FormDataEntryValue | null,
+): ShopifyRouteHandlerResult {
+  const referrer = request.headers.get("Referer");
+  const fallback = referrer ? new URL(referrer).pathname : "/";
+  return {
+    type: "redirect",
+    location: safeRedirectPath(redirectTo, fallback),
+    status: 303,
+  };
+}
+
+async function updateCartCountry(
+  request: Request,
+  storefront: Storefront,
+  countryCode = storefront.i18n.country,
+) {
+  const cartId = getCartId(request);
+  if (!cartId) return [] as CartUserError[];
+  const result = await storefront.graphql(CART_BUYER_IDENTITY_UPDATE, {
+    variables: {
+      cartId,
+      buyerIdentity: { countryCode },
+    },
+  });
+  if (result.errors) throw new Error(result.errors[0].message);
+  return (result.data?.cartBuyerIdentityUpdate?.userErrors ??
+    []) as CartUserError[];
+}
+
+/**
+ * Naturelle-specific cart endpoints that Hydrogen's standard handlers do not
+ * cover yet. Register these before `cartHandlers` so market identity is synced
+ * before every mutation and gift cards remain supported.
+ */
+export function createNaturelleCartHandlers() {
+  return {
+    post: createShopifyRouteHandler(
+      "/api/cart",
+      "POST",
+      async (context: CartContext) => {
+        await updateCartCountry(
+          context.request,
+          context.storefrontClient as Storefront,
+        );
+        return cartHandlers.post(context);
+      },
+    ),
+    buyerIdentity: createShopifyRouteHandler(
+      CART_BUYER_IDENTITY_PATH,
+      "POST",
+      async ({ request, ...context }: CartContext) => {
+        const { form, json } = await readRequestBody(request);
+        const countryCode = String(
+          form?.get("countryCode") ?? json?.countryCode ?? "",
+        ).toUpperCase() as Storefront["i18n"]["country"];
+        const userErrors = await updateCartCountry(
+          request,
+          context.storefrontClient as Storefront,
+          countryCode,
+        );
+        return form
+          ? formRedirect(request, form.get("redirectTo"))
+          : { type: "json", data: { userErrors } };
+      },
+    ),
+    giftCards: createShopifyRouteHandler(
+      CART_GIFT_CARDS_PATH,
+      "POST",
+      async ({ request, ...context }: CartContext) => {
+        const storefront = context.storefrontClient as Storefront;
+        const { form, json } = await readRequestBody(request);
+        const intent = String(form?.get("intent") ?? json?.intent ?? "");
+        const values = (key: string) =>
+          (form
+            ? form.getAll(key).map(String)
+            : ((json?.[key] as string[] | undefined) ?? [])
+          )
+            .map((value) => value.trim())
+            .filter(Boolean);
+        const cartId = getCartId(request);
+        if (!cartId) {
+          return {
+            type: "error",
+            status: 400,
+            error: {
+              code: "missing_cart",
+              message: "The request has no cart.",
+            },
+          };
+        }
+
+        await updateCartCountry(request, storefront);
+        let userErrors: CartUserError[] = [];
+        if (intent === "add") {
+          const giftCardCodes = values("giftCardCodes");
+          const before = await storefront.graphql(CART_GIFT_CARDS_QUERY, {
+            variables: { cartId },
+            cache: CACHE_NONE,
+          });
+          const result = await storefront.graphql(CART_GIFT_CARDS_ADD, {
+            variables: { cartId, giftCardCodes },
+          });
+          if (before.errors || result.errors) {
+            throw new Error((before.errors ?? result.errors)?.[0].message);
+          }
+          const payload = result.data?.cartGiftCardCodesAdd;
+          userErrors = (payload?.userErrors ?? []) as CartUserError[];
+          const appliedBefore = before.data?.cart?.appliedGiftCards.length ?? 0;
+          const appliedAfter = payload?.cart?.appliedGiftCards.length ?? 0;
+          if (
+            giftCardCodes.length > 0 &&
+            userErrors.length === 0 &&
+            appliedAfter <= appliedBefore
+          ) {
+            userErrors = [
+              {
+                code: "GIFT_CARD_NOT_APPLIED",
+                field: ["giftCardCodes"],
+                message: "This gift card code could not be applied.",
+              },
+            ];
+          }
+        } else if (intent === "remove") {
+          const result = await storefront.graphql(CART_GIFT_CARDS_REMOVE, {
+            variables: {
+              cartId,
+              appliedGiftCardIds: values("appliedGiftCardIds"),
+            },
+          });
+          if (result.errors) throw new Error(result.errors[0].message);
+          userErrors = (result.data?.cartGiftCardCodesRemove?.userErrors ??
+            []) as CartUserError[];
+        } else {
+          return {
+            type: "error",
+            status: 400,
+            error: {
+              code: "invalid_cart_request",
+              message: "intent must be add or remove.",
+            },
+          };
+        }
+
+        return form
+          ? formRedirect(request, form.get("redirectTo"))
+          : { type: "json", data: { userErrors } };
+      },
+    ),
+  };
+}

@@ -1,15 +1,11 @@
-import {
-  createCartServerHandlers,
-  handleShopifyRedirects,
-  handleShopifyRoutes,
-} from "@shopify/hydrogen";
+import { handleShopifyRedirects, handleShopifyRoutes } from "@shopify/hydrogen";
 import { createRequestHandler, RouterContextProvider } from "react-router";
 import * as serverBuild from "virtual:react-router/server-build";
+import { cartHandlers, createNaturelleCartHandlers } from "~/.server/cart";
 import { createAppContext } from "~/.server/context";
 import { getCanonicalLocaleRedirect } from "~/utils/locale";
 import { routeTemplates } from "~/utils/route-templates";
 
-const cartHandlers = createCartServerHandlers();
 const handleRequest = createRequestHandler(serverBuild, process.env.NODE_ENV);
 
 /**
@@ -26,12 +22,13 @@ export default {
       const { storefront } = appContext;
       const requestContext = storefront.requestContext;
 
+      const customCartHandlers = createNaturelleCartHandlers();
       const shopifyRoute = handleShopifyRoutes({
         request,
         requestContext,
         storefrontClient: storefront,
         routeTemplates,
-        handlers: [cartHandlers],
+        handlers: [customCartHandlers, cartHandlers],
       });
       if (shopifyRoute) {
         const response = await shopifyRoute;

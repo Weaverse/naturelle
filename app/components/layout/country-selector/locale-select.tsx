@@ -1,11 +1,10 @@
 import * as Popover from "@radix-ui/react-popover";
-import { CartForm } from "@shopify/hydrogen";
 import { useTranslation } from "@weaverse/hydrogen/react-router";
 import { useState } from "react";
 import { IconCaret } from "~/components/icon";
 import type { Locale } from "~/types/type-locale";
+import { CART_BUYER_IDENTITY_PATH } from "~/utils/cart-code";
 import { cn } from "~/utils/cn";
-import { usePrefixPathWithLocale } from "~/utils/locale";
 
 export type LocaleOption = { key: string; label: string; locale: Locale };
 
@@ -23,7 +22,6 @@ export function LocaleSelect({
   placement: "header" | "footer";
 }) {
   const { t } = useTranslation();
-  const cartRoute = usePrefixPathWithLocale("/cart");
   const [open, setOpen] = useState(false);
 
   return (
@@ -64,20 +62,13 @@ export function LocaleSelect({
           className="z-50 max-h-64 w-max min-w-[var(--radix-popover-trigger-width)] max-w-[var(--radix-popover-content-available-width)] overflow-y-auto rounded-xl border border-(--color-border-subtle) bg-(--color-background-basic) py-1 shadow-lg"
         >
           {options.map(({ key, label: optionLabel, locale }) => (
-            <form key={key} method="post" action={cartRoute}>
+            <form key={key} method="post" action={CART_BUYER_IDENTITY_PATH}>
               <input
                 type="hidden"
                 name="redirectTo"
                 value={getRedirectUrl(locale)}
               />
-              <input
-                type="hidden"
-                name={CartForm.INPUT_NAME}
-                value={JSON.stringify({
-                  action: CartForm.ACTIONS.BuyerIdentityUpdate,
-                  inputs: { buyerIdentity: { countryCode: locale.country } },
-                })}
-              />
+              <input type="hidden" name="countryCode" value={locale.country} />
               <button
                 type="submit"
                 aria-label={t("locale.selectOption", { option: optionLabel })}
