@@ -25,9 +25,10 @@ import {
   VARIANTS_QUERY,
 } from "~/graphql/queries";
 import type { Storefront } from "~/.server/storefront";
-import { routeHeaders } from "~/utils/cache";
+import { CACHE_DEFAULT, routeHeaders } from "~/utils/cache";
 import { getJudgemeReviews } from "~/utils/judgeme";
 import { skipRevalidationForCartActions } from "~/utils/revalidation";
+import { unwrapStorefront } from "~/utils/storefront";
 import { WeaverseContent } from "~/weaverse";
 
 export const headers = routeHeaders;
@@ -44,23 +45,23 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
 
   const [shopAndProduct, variants, weaverseData, judgemeReviews] =
     await Promise.all([
-      context.storefront.query(PRODUCT_QUERY, {
-        variables: {
-          handle: handle,
-          selectedOptions,
-          namespace: metafield.split(".")[0],
-          key: metafield.split(".")[1],
-          country: context.storefront.i18n.country,
-          language: context.storefront.i18n.language,
-        },
-      }),
-      context.storefront.query(VARIANTS_QUERY, {
-        variables: {
-          handle: handle,
-          country: context.storefront.i18n.country,
-          language: context.storefront.i18n.language,
-        },
-      }),
+      context.storefront
+        .graphql(PRODUCT_QUERY, {
+          variables: {
+            handle,
+            selectedOptions,
+            namespace: metafield.split(".")[0],
+            key: metafield.split(".")[1],
+          },
+          cache: CACHE_DEFAULT,
+        })
+        .then(unwrapStorefront),
+      context.storefront
+        .graphql(VARIANTS_QUERY, {
+          variables: { handle },
+          cache: CACHE_DEFAULT,
+        })
+        .then(unwrapStorefront),
       context.weaverse.loadPage({
         type: "PRODUCT",
         handle: handle,
@@ -168,11 +169,11 @@ async function getRecommendedProducts(
   storefront: Storefront,
   productId: string,
 ) {
-  const products = await storefront.query<ProductRecommendationsQuery>(
-    RECOMMENDED_PRODUCTS_QUERY,
-    {
+  const products = unwrapStorefront<ProductRecommendationsQuery>(
+    await storefront.graphql(RECOMMENDED_PRODUCTS_QUERY, {
       variables: { productId, count: 12 },
-    },
+      cache: CACHE_DEFAULT,
+    }),
   );
 
   invariant(products, "No data returned from Shopify API");

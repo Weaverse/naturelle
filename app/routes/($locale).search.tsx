@@ -12,6 +12,7 @@ import {
 import { seoPayload } from "~/.server/seo";
 import SearchResults from "~/components/search-results";
 import { SEARCH_QUERY } from "~/graphql/queries";
+import { CACHE_DEFAULT } from "~/utils/cache";
 import { PAGINATION_SIZE } from "~/utils/const";
 import {
   clearFilterParams,
@@ -24,6 +25,7 @@ import {
   getPriceRangeFilters,
 } from "~/utils/product-filters";
 import { skipRevalidationForCartActions } from "~/utils/revalidation";
+import { unwrapStorefront } from "~/utils/storefront";
 
 export const shouldRevalidate = skipRevalidationForCartActions;
 
@@ -83,21 +85,32 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
   const filters = getFiltersFromSearchParams(searchParams);
   const priceRangeFilters = getPriceRangeFilters(filters);
 
-  const productSearchData = await storefront.query(SEARCH_QUERY, {
-    variables: {
-      searchTerm,
-      productFilters: filters,
-      priceRangeFilters,
-      sortKey,
-      reverse,
-      ...variables,
-      country: storefront.i18n.country,
-      language: storefront.i18n.language,
-    },
-  });
+  const productSearchData = unwrapStorefront(
+    await storefront.graphql(SEARCH_QUERY, {
+      variables: {
+        searchTerm,
+        productFilters: filters,
+        priceRangeFilters,
+        sortKey,
+        reverse,
+        ...variables,
+      },
+      cache: CACHE_DEFAULT,
+    }),
+  );
 
   const { search: productSearch } = productSearchData;
-  const products = productSearch;
+  const products = {
+    ...productSearch,
+    nodes: productSearch.nodes.filter(
+      (
+        node,
+      ): node is Extract<
+        (typeof productSearch.nodes)[number],
+        { id: string }
+      > => Boolean(node && "id" in node),
+    ),
+  };
 
   const locale = context.storefront.i18n;
   const allFilterValues = products.productFilters.flatMap(
@@ -133,8 +146,20 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
     seo,
     searchTerm,
     products,
-    lowestPriceProduct: productSearchData.lowestPriceProduct,
-    highestPriceProduct: productSearchData.highestPriceProduct,
+    lowestPriceProduct: {
+      ...productSearchData.lowestPriceProduct,
+      nodes: productSearchData.lowestPriceProduct.nodes.filter(
+        (node): node is Extract<typeof node, { priceRange: unknown }> =>
+          Boolean(node && "priceRange" in node),
+      ),
+    },
+    highestPriceProduct: {
+      ...productSearchData.highestPriceProduct,
+      nodes: productSearchData.highestPriceProduct.nodes.filter(
+        (node): node is Extract<typeof node, { priceRange: unknown }> =>
+          Boolean(node && "priceRange" in node),
+      ),
+    },
   };
 }
 

@@ -1,3 +1,4 @@
+import { gql } from "@shopify/hydrogen";
 import { data, type LoaderFunctionArgs } from "react-router";
 
 import type {
@@ -11,6 +12,8 @@ import type {
 } from "storefront-api.generated";
 import { PRODUCT_CARD_FRAGMENT } from "~/graphql/fragments";
 import { NO_PREDICTIVE_SEARCH_RESULTS } from "~/hooks/use-predictive-search";
+import { CACHE_SHORT } from "~/utils/cache";
+import { unwrapStorefront } from "~/utils/storefront";
 import {
   type NormalizedPredictiveSearch,
   type NormalizedPredictiveSearchResults,
@@ -91,16 +94,12 @@ async function fetchPredictiveSearchResults({
   if (!searchTerm) {
     let popularProductsData: ProductCardFragment[] = [];
     try {
-      const popularResponse = (await context.storefront.query(
-        POPULAR_PRODUCTS_QUERY,
-        {
-          variables: {
-            country: context.storefront.i18n.country,
-            first: POPULAR_PRODUCTS_LIMIT,
-            language: context.storefront.i18n.language,
-          },
-        },
-      )) as { products?: { nodes?: ProductCardFragment[] } };
+      const popularResponse = unwrapStorefront(
+        await context.storefront.graphql(POPULAR_PRODUCTS_QUERY, {
+          variables: { first: POPULAR_PRODUCTS_LIMIT },
+          cache: CACHE_SHORT,
+        }),
+      ) as { products?: { nodes?: ProductCardFragment[] } };
       popularProductsData = popularResponse.products?.nodes || [];
     } catch {
       // Popular keywords remain usable if Shopify temporarily rejects this query.
@@ -135,18 +134,16 @@ async function fetchPredictiveSearchResults({
   }
 
   try {
-    const searchResponse = await context.storefront.query(
-      PREDICTIVE_SEARCH_QUERY,
-      {
+    const searchResponse = unwrapStorefront(
+      await context.storefront.graphql(PREDICTIVE_SEARCH_QUERY, {
         variables: {
-          country: context.storefront.i18n.country,
-          language: context.storefront.i18n.language,
           limit,
           limitScope: "EACH",
           searchTerm,
           types: searchTypes,
         },
-      },
+        cache: CACHE_SHORT,
+      }),
     );
 
     if (!searchResponse) {
@@ -313,7 +310,8 @@ export function normalizePredictiveSearchResults(
   return { results, totalResults };
 }
 
-const PREDICTIVE_SEARCH_QUERY = `#graphql
+const PREDICTIVE_SEARCH_QUERY = gql(
+  `
   fragment PredictiveArticle on Article {
     __typename
     id
@@ -402,10 +400,12 @@ const PREDICTIVE_SEARCH_QUERY = `#graphql
       }
     }
   }
-  ${PRODUCT_CARD_FRAGMENT}
-` as const;
+`,
+  [PRODUCT_CARD_FRAGMENT],
+);
 
-const POPULAR_PRODUCTS_QUERY = `#graphql
+const POPULAR_PRODUCTS_QUERY = gql(
+  `
   query PopularSearchProducts(
     $country: CountryCode
     $first: Int!
@@ -417,5 +417,6 @@ const POPULAR_PRODUCTS_QUERY = `#graphql
       }
     }
   }
-  ${PRODUCT_CARD_FRAGMENT}
-` as const;
+`,
+  [PRODUCT_CARD_FRAGMENT],
+);

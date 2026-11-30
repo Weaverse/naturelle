@@ -10,10 +10,11 @@ import invariant from "tiny-invariant";
 import { redirectIfHandleIsLocalized } from "~/.server/redirect";
 import { seoPayload } from "~/.server/seo";
 import { BLOGS_PAGE_QUERY } from "~/graphql/queries";
-import { routeHeaders } from "~/utils/cache";
+import { CACHE_DEFAULT, routeHeaders } from "~/utils/cache";
 import { PAGINATION_SIZE } from "~/utils/const";
 import { intlLocale } from "~/utils/locale";
 import { skipRevalidationForCartActions } from "~/utils/revalidation";
+import { unwrapStorefront } from "~/utils/storefront";
 import { WeaverseContent } from "~/weaverse";
 
 export const headers = routeHeaders;
@@ -25,13 +26,15 @@ export const loader = async (args: LoaderFunctionArgs) => {
 
   invariant(params.blogHandle, "Missing blog handle");
 
-  const { blog } = await context.storefront.query<BlogQuery>(BLOGS_PAGE_QUERY, {
-    variables: {
-      blogHandle: params.blogHandle,
-      pageBy: PAGINATION_SIZE,
-      language,
-    },
-  });
+  const { blog } = unwrapStorefront<BlogQuery>(
+    await context.storefront.graphql(BLOGS_PAGE_QUERY, {
+      variables: {
+        blogHandle: params.blogHandle,
+        pageBy: PAGINATION_SIZE,
+      },
+      cache: CACHE_DEFAULT,
+    }),
+  );
 
   if (!blog?.articles) {
     throw new Response("Not found", { status: 404 });

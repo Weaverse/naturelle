@@ -1,16 +1,19 @@
-import { CacheNone } from "@shopify/hydrogen";
 import { data, type LoaderFunctionArgs } from "react-router";
 import { COLLECTIONS_QUERY } from "~/graphql/queries";
+import { CACHE_NONE } from "~/utils/cache";
+import { unwrapStorefront } from "~/utils/storefront";
 
 export function shouldRevalidate() {
   return false;
 }
 
 export async function loader({ context }: LoaderFunctionArgs) {
-  const { collections } = await context.storefront.query(COLLECTIONS_QUERY, {
-    cache: CacheNone(),
-    variables: { first: 6 },
-  });
+  const { collections } = unwrapStorefront(
+    await context.storefront.graphql(COLLECTIONS_QUERY, {
+      cache: CACHE_NONE,
+      variables: { first: 6 },
+    }),
+  );
 
   return data(
     { collections },

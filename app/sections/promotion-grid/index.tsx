@@ -1,4 +1,3 @@
-import type { Image as ShopifyImage } from "@shopify/hydrogen/storefront-api-types";
 import {
   type WeaverseComponentLoaderArgs,
   createSchema,
@@ -12,7 +11,9 @@ import { Image } from "~/components/image";
 import { Link } from "~/components/link";
 import { Section, type SectionProps } from "~/components/section";
 import { COLLECTIONS_QUERY, type CollectionNode } from "~/sections/collections";
+import { CACHE_DEFAULT } from "~/utils/cache";
 import { cn } from "~/utils/cn";
+import { unwrapStorefront } from "~/utils/storefront";
 
 interface PromotionGridData {
   firstCollection?: WeaverseCollection;
@@ -39,16 +40,16 @@ export const loader = async ({
     return { collections: [null, null] };
   }
 
-  const { country, language } = weaverse.storefront.i18n;
-  const { nodes } = await weaverse.storefront.query<{
-    nodes: (CollectionNode | null)[];
-  }>(COLLECTIONS_QUERY, {
-    variables: { country, language, ids },
-  });
+  const { nodes } = unwrapStorefront(
+    await weaverse.storefront.graphql(COLLECTIONS_QUERY, {
+      variables: { ids },
+      cache: CACHE_DEFAULT,
+    }),
+  );
 
   const collectionsById = new Map(
     nodes
-      .filter((node): node is CollectionNode => Boolean(node))
+      .filter((node): node is CollectionNode => Boolean(node && "id" in node))
       .map((node) => [node.id, node]),
   );
 
@@ -67,22 +68,24 @@ const PLACEHOLDERS: CollectionNode[] = [
     title: "Collection title",
     handle: "",
     image: {
+      id: "gid://shopify/CollectionImage/promotion-placeholder-1",
       altText: "Collection image placeholder",
       width: 1600,
       height: 900,
       url: IMAGES_PLACEHOLDERS.collection_1,
-    } as Partial<ShopifyImage>,
+    },
   },
   {
     id: "gid://shopify/Collection/promotion-placeholder-2",
     title: "Collection title",
     handle: "",
     image: {
+      id: "gid://shopify/CollectionImage/promotion-placeholder-2",
       altText: "Collection image placeholder",
       width: 1600,
       height: 900,
       url: IMAGES_PLACEHOLDERS.collection_2,
-    } as Partial<ShopifyImage>,
+    },
   },
 ];
 

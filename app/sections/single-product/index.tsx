@@ -27,7 +27,9 @@ import { Text } from "~/components/text";
 import { PRODUCT_QUERY, VARIANTS_QUERY } from "~/graphql/queries";
 import { useSellingPlanSelection } from "~/hooks/use-selling-plan";
 import type { ProductLoaderType } from "~/routes/($locale).products.$handle";
+import { CACHE_DEFAULT } from "~/utils/cache";
 import { getExcerpt } from "~/utils/misc";
+import { unwrapStorefront } from "~/utils/storefront";
 import { useProductFormState } from "../../components/product-form/pdp-form";
 import { ProductPlaceholder } from "../../components/product-form/placeholder";
 import { ProductMedia } from "../../components/product-form/product-media";
@@ -301,7 +303,9 @@ let SingleProduct = ({
 
 export default SingleProduct;
 
-export const loader = async (args: WeaverseComponentLoaderArgs<SingleProductData>) => {
+export const loader = async (
+  args: WeaverseComponentLoaderArgs<SingleProductData>,
+) => {
   let { weaverse, data } = args;
   let { storefront } = weaverse;
   if (!data?.product?.handle?.trim()) {
@@ -310,23 +314,23 @@ export const loader = async (args: WeaverseComponentLoaderArgs<SingleProductData
   let metafield =
     weaverse.env.PRODUCT_CUSTOM_DATA_METAFIELD || "custom.details";
   let productHandle = data.product.handle;
-  let { product, shop } = await storefront.query<ProductQuery>(PRODUCT_QUERY, {
-    variables: {
-      handle: productHandle,
-      selectedOptions: [],
-      namespace: metafield.split(".")[0],
-      key: metafield.split(".")[1],
-      language: storefront.i18n.language,
-      country: storefront.i18n.country,
-    },
-  });
-  let variants = await storefront.query<VariantsQuery>(VARIANTS_QUERY, {
-    variables: {
-      handle: productHandle,
-      language: storefront.i18n.language,
-      country: storefront.i18n.country,
-    },
-  });
+  let { product, shop } = unwrapStorefront<ProductQuery>(
+    await storefront.graphql(PRODUCT_QUERY, {
+      variables: {
+        handle: productHandle,
+        selectedOptions: [],
+        namespace: metafield.split(".")[0],
+        key: metafield.split(".")[1],
+      },
+      cache: CACHE_DEFAULT,
+    }),
+  );
+  let variants = unwrapStorefront<VariantsQuery>(
+    await storefront.graphql(VARIANTS_QUERY, {
+      variables: { handle: productHandle },
+      cache: CACHE_DEFAULT,
+    }),
+  );
 
   return {
     product,

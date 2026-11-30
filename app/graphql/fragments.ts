@@ -1,4 +1,6 @@
-export const MEDIA_FRAGMENT = `#graphql
+import { gql } from "@shopify/hydrogen";
+
+export const MEDIA_FRAGMENT = gql(`
   fragment Media on Media {
     __typename
     mediaContentType
@@ -35,9 +37,9 @@ export const MEDIA_FRAGMENT = `#graphql
       host
     }
   }
-`;
+`);
 
-export const PRODUCT_VARIANT_FRAGMENT = `#graphql
+export const PRODUCT_VARIANT_FRAGMENT = gql(`
   fragment ProductVariantFragment on ProductVariant {
     id
     availableForSale
@@ -72,9 +74,10 @@ export const PRODUCT_VARIANT_FRAGMENT = `#graphql
       handle
     }
   }
-`;
+`);
 
-export const PRODUCT_OPTION_FRAGMENT = `#graphql
+export const PRODUCT_OPTION_FRAGMENT = gql(
+  `
   fragment ProductOption on ProductOption {
     name
     optionValues {
@@ -93,10 +96,11 @@ export const PRODUCT_OPTION_FRAGMENT = `#graphql
       }
     }
   }
-  ${PRODUCT_VARIANT_FRAGMENT}
-` as const;
+`,
+  [PRODUCT_VARIANT_FRAGMENT],
+);
 
-export const SELLING_PLAN_FRAGMENT = `#graphql
+export const SELLING_PLAN_FRAGMENT = gql(`
   fragment SellingPlanMoney on MoneyV2 {
     amount
     currencyCode
@@ -131,9 +135,10 @@ export const SELLING_PLAN_FRAGMENT = `#graphql
       }
     }
   }
-` as const;
+`);
 
-export const SELLING_PLAN_GROUP_FRAGMENT = `#graphql
+export const SELLING_PLAN_GROUP_FRAGMENT = gql(
+  `
   fragment SellingPlanGroup on SellingPlanGroup {
     name
     options {
@@ -146,10 +151,12 @@ export const SELLING_PLAN_GROUP_FRAGMENT = `#graphql
       }
     }
   }
-  ${SELLING_PLAN_FRAGMENT}
-` as const;
+`,
+  [SELLING_PLAN_FRAGMENT],
+);
 
-export const PRODUCT_CARD_FRAGMENT = `#graphql
+export const PRODUCT_CARD_FRAGMENT = gql(
+  `
   fragment ProductCard on Product {
     id
     title
@@ -180,10 +187,11 @@ export const PRODUCT_CARD_FRAGMENT = `#graphql
       }
     }
   }
-  ${PRODUCT_OPTION_FRAGMENT}
-`;
+`,
+  [PRODUCT_OPTION_FRAGMENT],
+);
 
-export const FEATURED_COLLECTION_FRAGMENT = `#graphql
+export const FEATURED_COLLECTION_FRAGMENT = gql(`
   fragment FeaturedCollectionDetails on Collection {
     id
     title
@@ -195,9 +203,9 @@ export const FEATURED_COLLECTION_FRAGMENT = `#graphql
       url
     }
   }
-`;
+`);
 
-export const COLLECTION_FRAGMENT = `#graphql
+export const COLLECTION_FRAGMENT = gql(`
   fragment Collection on Collection {
     id
     title
@@ -216,9 +224,9 @@ export const COLLECTION_FRAGMENT = `#graphql
       height
     }
   }
-`;
+`);
 
-export const ARTICLE_FRAGMENT = `#graphql
+export const ARTICLE_FRAGMENT = gql(`
   fragment Article on Article {
     id
     title
@@ -247,9 +255,10 @@ export const ARTICLE_FRAGMENT = `#graphql
       title
     }
   }
-`;
+`);
 
-export const COLLECTION_CONTENT_FRAGMENT = `#graphql
+export const COLLECTION_CONTENT_FRAGMENT = gql(
+  `
   fragment CollectionContent on Collection {
     id
     handle
@@ -275,8 +284,9 @@ export const COLLECTION_CONTENT_FRAGMENT = `#graphql
       }
     }
   }
-${MEDIA_FRAGMENT}
-` as const;
+`,
+  [MEDIA_FRAGMENT],
+);
 
 // NOTE: https://shopify.dev/docs/api/storefront/latest/queries/cart
 export const CART_QUERY_FRAGMENT = `#graphql

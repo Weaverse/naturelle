@@ -1,4 +1,4 @@
-import { getPaginationVariables, Pagination } from "@shopify/hydrogen";
+import { getPaginationVariables, gql, Pagination } from "@shopify/hydrogen";
 import { useTranslation } from "@weaverse/hydrogen/react-router";
 import {
   data,
@@ -7,7 +7,9 @@ import {
   useLoaderData,
 } from "react-router";
 import { Link } from "~/components/link";
+import { CACHE_DEFAULT } from "~/utils/cache";
 import { skipRevalidationForCartActions } from "~/utils/revalidation";
+import { unwrapStorefront } from "~/utils/storefront";
 import { WeaverseContent } from "~/weaverse";
 
 export const shouldRevalidate = skipRevalidationForCartActions;
@@ -21,11 +23,12 @@ export const loader = async ({ request, context }: LoaderFunctionArgs) => {
     pageBy: 10,
   });
 
-  const { blogs } = await context.storefront.query(BLOGS_QUERY, {
-    variables: {
-      ...paginationVariables,
-    },
-  });
+  const { blogs } = unwrapStorefront(
+    await context.storefront.graphql(BLOGS_QUERY, {
+      variables: paginationVariables,
+      cache: CACHE_DEFAULT,
+    }),
+  );
 
   const weaverseData = await context.weaverse.loadPage({ type: "BLOG" });
   return data({
@@ -85,7 +88,7 @@ export default function Blogs() {
 }
 
 // NOTE: https://shopify.dev/docs/api/storefront/latest/objects/blog
-const BLOGS_QUERY = `#graphql
+const BLOGS_QUERY = gql(`
   query Blogs(
     $country: CountryCode
     $endCursor: String
@@ -116,4 +119,4 @@ const BLOGS_QUERY = `#graphql
       }
     }
   }
-` as const;
+`);

@@ -7,7 +7,9 @@ import type { MetaFunction } from "react-router";
 import { data, type LoaderFunctionArgs } from "react-router";
 import { seoPayload } from "~/.server/seo";
 import { COLLECTIONS_QUERY } from "~/graphql/queries";
+import { CACHE_DEFAULT } from "~/utils/cache";
 import { skipRevalidationForCartActions } from "~/utils/revalidation";
+import { unwrapStorefront } from "~/utils/storefront";
 import { WeaverseContent } from "~/weaverse";
 
 export const shouldRevalidate = skipRevalidationForCartActions;
@@ -17,9 +19,12 @@ export async function loader({ context, request }: LoaderFunctionArgs) {
     pageBy: 16,
   });
 
-  const { collections } = await context.storefront.query(COLLECTIONS_QUERY, {
-    variables: paginationVariables,
-  });
+  const { collections } = unwrapStorefront(
+    await context.storefront.graphql(COLLECTIONS_QUERY, {
+      variables: paginationVariables,
+      cache: CACHE_DEFAULT,
+    }),
+  );
 
   const seo = seoPayload.listCollections({
     collections,

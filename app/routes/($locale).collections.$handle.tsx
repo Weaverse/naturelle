@@ -12,7 +12,7 @@ import invariant from "tiny-invariant";
 import { redirectIfHandleIsLocalized } from "~/.server/redirect";
 import { seoPayload } from "~/.server/seo";
 import { COLLECTION_QUERY } from "~/graphql/queries";
-import { routeHeaders } from "~/utils/cache";
+import { CACHE_DEFAULT, routeHeaders } from "~/utils/cache";
 import { PAGINATION_SIZE } from "~/utils/const";
 import type { SortParam } from "~/utils/filter";
 import {
@@ -21,6 +21,7 @@ import {
   getPriceRangeFilters,
 } from "~/utils/product-filters";
 import { skipRevalidationForCartActions } from "~/utils/revalidation";
+import { unwrapStorefront } from "~/utils/storefront";
 import { WeaverseContent } from "~/weaverse";
 
 export const headers = routeHeaders;
@@ -44,18 +45,19 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
   const priceRangeFilters = getPriceRangeFilters(filters);
 
   const [shopAndCollections, weaverseData] = await Promise.all([
-    context.storefront.query(COLLECTION_QUERY, {
-      variables: {
-        ...paginationVariables,
-        handle: handle,
-        filters,
-        priceRangeFilters,
-        sortKey,
-        reverse,
-        country: context.storefront.i18n.country,
-        language: context.storefront.i18n.language,
-      },
-    }),
+    context.storefront
+      .graphql(COLLECTION_QUERY, {
+        variables: {
+          ...paginationVariables,
+          handle,
+          filters,
+          priceRangeFilters,
+          sortKey,
+          reverse,
+        },
+        cache: CACHE_DEFAULT,
+      })
+      .then(unwrapStorefront),
     context.weaverse.loadPage({
       type: "COLLECTION",
       handle: handle,

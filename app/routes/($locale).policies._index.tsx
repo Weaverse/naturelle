@@ -1,14 +1,19 @@
 import { FileTextIcon } from "@phosphor-icons/react";
+import { gql } from "@shopify/hydrogen";
 import { useTranslation } from "@weaverse/hydrogen/react-router";
 import { data, type LoaderFunctionArgs, useLoaderData } from "react-router";
 import { BreadCrumb } from "~/components/breadcrumb";
 import { Link } from "~/components/link";
+import { CACHE_LONG } from "~/utils/cache";
 import { skipRevalidationForCartActions } from "~/utils/revalidation";
+import { unwrapStorefront } from "~/utils/storefront";
 
 export const shouldRevalidate = skipRevalidationForCartActions;
 
 export async function loader({ context }: LoaderFunctionArgs) {
-  const policiesData = await context.storefront.query(POLICIES_QUERY);
+  const policiesData = unwrapStorefront(
+    await context.storefront.graphql(POLICIES_QUERY, { cache: CACHE_LONG }),
+  );
   const policies = Object.values(policiesData.shop || {});
 
   if (!policies.length) {
@@ -49,7 +54,7 @@ export default function Policies() {
   );
 }
 
-export const POLICIES_QUERY = `#graphql
+export const POLICIES_QUERY = gql(`
   fragment PolicyItem on ShopPolicy {
     id
     title
@@ -77,4 +82,4 @@ export const POLICIES_QUERY = `#graphql
       }
     }
   }
-` as const;
+`);

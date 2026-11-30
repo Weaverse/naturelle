@@ -3,7 +3,10 @@ import type {
   WeaverseComponentProps,
   WeaverseBlog,
 } from "@weaverse/hydrogen/react-router";
-import { createSchema, IMAGES_PLACEHOLDERS } from "@weaverse/hydrogen/react-router";
+import {
+  createSchema,
+  IMAGES_PLACEHOLDERS,
+} from "@weaverse/hydrogen/react-router";
 import { cva, type VariantProps } from "class-variance-authority";
 import type { CSSProperties, RefObject } from "react";
 import { IconCaret } from "~/components/icon";
@@ -11,7 +14,9 @@ import { Image } from "~/components/image";
 import { Link } from "~/components/link";
 import { BLOG_QUERY } from "~/graphql/queries";
 import { useAnimation } from "~/hooks/use-animation";
+import { CACHE_DEFAULT } from "~/utils/cache";
 import { cn } from "~/utils/cn";
+import { unwrapStorefront } from "~/utils/storefront";
 
 let fontSizeVariants = cva("", {
   variants: {
@@ -203,11 +208,12 @@ export const loader = async (args: WeaverseComponentLoaderArgs<BlogData>) => {
   let { weaverse, data } = args;
   let { storefront } = weaverse;
   if (data.blogs?.handle?.trim()) {
-    const res = await storefront.query(BLOG_QUERY, {
-      variables: {
-        blogHandle: data.blogs.handle,
-      },
-    });
+    const res = unwrapStorefront(
+      await storefront.graphql(BLOG_QUERY, {
+        variables: { blogHandle: data.blogs.handle },
+        cache: CACHE_DEFAULT,
+      }),
+    );
     return res;
   }
   return null;

@@ -3,18 +3,17 @@ import {
   type CachingStrategy,
   createShopifyRequestContext,
   createStorefrontClient,
-  type PublicStorefrontClient,
-  type RequestScopedPrivateStorefrontClient,
+  type StorefrontClient,
 } from "@shopify/hydrogen";
 import type { I18nLocale } from "~/types/type-locale";
 import { getRequestI18n } from "~/utils/localization.server";
 
 type StorefrontCallOptions = { cache?: CachingStrategy };
 
-export type Storefront = (
-  | RequestScopedPrivateStorefrontClient<StorefrontCallOptions>
-  | PublicStorefrontClient<StorefrontCallOptions>
-) & { locale: I18nLocale };
+export type Storefront = StorefrontClient<StorefrontCallOptions> & {
+  locale: I18nLocale;
+  i18n: I18nLocale;
+};
 
 const BUYER_IP_HEADERS = [
   "oxygen-buyer-ip",

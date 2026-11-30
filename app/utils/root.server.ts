@@ -1,10 +1,12 @@
-import { getShopAnalytics } from "@shopify/hydrogen";
+import { getShopAnalytics, gql } from "@shopify/hydrogen";
 import type { AppLoadContext, LoaderFunctionArgs } from "react-router";
 import invariant from "tiny-invariant";
 import { seoPayload } from "~/.server/seo";
 import { POLICIES_QUERY } from "~/routes/($locale).policies._index";
+import { CACHE_LONG } from "~/utils/cache";
 import { getLocaleSegment, localeCode } from "~/utils/locale";
 import { parseMenu } from "~/utils/menu";
+import { unwrapStorefront } from "~/utils/storefront";
 
 /**
  * Load data necessary for rendering content above the fold. This is the critical data
@@ -80,19 +82,18 @@ export function loadDeferredData({ context }: LoaderFunctionArgs) {
 
 async function getLayoutData({ storefront, env }: AppLoadContext) {
   const [layoutData, policiesData] = await Promise.all([
-    storefront.query(LAYOUT_QUERY, {
-      variables: {
-        headerMenuHandle: "main-menu",
-        footerMenuHandle: "footer",
-        language: storefront.i18n.language,
-      },
-      cache: storefront.CacheLong(),
-    }),
-    storefront.query(POLICIES_QUERY, {
-      variables: {
-        language: storefront.i18n.language,
-      },
-    }),
+    storefront
+      .graphql(LAYOUT_QUERY, {
+        variables: {
+          headerMenuHandle: "main-menu",
+          footerMenuHandle: "footer",
+        },
+        cache: CACHE_LONG,
+      })
+      .then(unwrapStorefront),
+    storefront
+      .graphql(POLICIES_QUERY, { cache: CACHE_LONG })
+      .then(unwrapStorefront),
   ]);
 
   invariant(layoutData && policiesData, "No data returned from Shopify API");
@@ -137,9 +138,12 @@ async function getSwatchesConfigs(context: AppLoadContext) {
   if (!type) {
     return { colors: [], images: [] };
   }
-  const { metaobjects } = await context.storefront.query(SWATCHES_QUERY, {
-    variables: { type },
-  });
+  const { metaobjects } = unwrapStorefront(
+    await context.storefront.graphql(SWATCHES_QUERY, {
+      variables: { type },
+      cache: CACHE_LONG,
+    }),
+  );
   const colors: Swatch[] = [];
   const images: Swatch[] = [];
   for (const { id, fields } of metaobjects.nodes) {
@@ -148,7 +152,7 @@ async function getSwatchesConfigs(context: AppLoadContext) {
       fields.find(({ key }) => key === "image") || {};
     const { value: name } = fields.find(({ key }) => key === "label") || {};
     if (imageRef) {
-      const url = imageRef?.image?.url;
+      const url = "image" in imageRef ? imageRef.image?.url : undefined;
       if (url) {
         images.push({ id, name, value: url });
       }
@@ -159,7 +163,7 @@ async function getSwatchesConfigs(context: AppLoadContext) {
   return { colors, images };
 }
 
-const LAYOUT_QUERY = `#graphql
+const LAYOUT_QUERY = gql(`
   query layout(
     $language: LanguageCode
     $headerMenuHandle: String!
@@ -286,8 +290,8 @@ const LAYOUT_QUERY = `#graphql
       ...FooterParentMenuItem
     }
   }
-` as const;
-const SWATCHES_QUERY = `#graphql
+`);
+const SWATCHES_QUERY = gql(`
   query swatches($type: String!) {
     metaobjects(first: 250, type: $type) {
       nodes {
@@ -310,4 +314,4 @@ const SWATCHES_QUERY = `#graphql
       }
     }
   }
-` as const;
+`);
