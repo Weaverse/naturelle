@@ -12,6 +12,7 @@ const STATIC_PATHS = [
   "/robots.txt",
   "/.well-known",
   "/cdn-cgi",
+  "/api",
   "/api/query",
   "/api/unstable",
   "/graphiql",

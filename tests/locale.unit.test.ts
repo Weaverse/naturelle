@@ -102,6 +102,13 @@ test("canonical redirect adds the live default locale prefix", () => {
     ),
     null,
   );
+  assert.equal(
+    getCanonicalLocaleRedirect(
+      new Request("https://example.com/api/cart"),
+      localization,
+    ),
+    null,
+  );
 });
 
 test("formats currency, dates, and numbers with the selected locale", () => {

@@ -6,7 +6,7 @@ import {
 import type { PageType } from "@weaverse/hydrogen/react-router";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { seoPayload } from "~/.server/seo";
-import type { Storefront } from "~/types/type-locale";
+import type { Storefront } from "~/.server/storefront";
 import { skipRevalidationForCartActions } from "~/utils/revalidation";
 import { validateWeaverseData, WeaverseContent } from "~/weaverse";
 

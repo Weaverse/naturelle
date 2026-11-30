@@ -1,34 +1,19 @@
-import { createHydrogenContext } from "@shopify/hydrogen";
 import { WeaverseClient } from "@weaverse/hydrogen/react-router";
 import { AppSession } from "~/.server/session";
-import {
-  CART_MUTATION_FRAGMENT,
-  CART_QUERY_FRAGMENT,
-} from "~/graphql/fragments";
+import { createRequestStorefront } from "~/.server/storefront";
 import {
   getFallbackLocalization,
-  getRequestI18n,
   loadStoreLocalization,
   shouldLoadStoreLocalization,
 } from "~/utils/localization.server";
 import { components } from "~/weaverse/components";
 import { getThemeSchema } from "~/weaverse/schema.server";
 
-const additionalContext = {
-  // Additional context for custom properties, CMS clients, 3P SDKs, etc.
-} as const;
-
-type AdditionalContextType = typeof additionalContext;
-
-declare global {
-  interface HydrogenAdditionalContext extends AdditionalContextType {}
-}
-
 /**
- * The context implementation is separate from server.ts
- * so that type can be extracted for AppLoadContext
+ * Creates the per-request values exposed to React Router loaders and actions.
+ * Hydrogen 2026.10 no longer creates this application context for us.
  */
-export async function createHydrogenRouterContext(
+export async function createAppContext(
   request: Request,
   env: Env,
   executionContext: ExecutionContext,
@@ -46,35 +31,37 @@ export async function createHydrogenRouterContext(
     AppSession.init(request, [env.SESSION_SECRET]),
   ]);
 
-  const hydrogenContext = createHydrogenContext(
-    {
-      env,
-      request,
-      cache,
-      waitUntil,
-      session,
-      i18n: getRequestI18n(request),
-      cart: {
-        queryFragment: CART_QUERY_FRAGMENT,
-        mutateFragment: CART_MUTATION_FRAGMENT,
-      },
-    },
-    additionalContext,
-  );
+  const storefront = createRequestStorefront({
+    request,
+    env,
+    cache,
+    waitUntil,
+  });
 
   const localization = shouldLoadStoreLocalization(request)
-    ? await loadStoreLocalization(hydrogenContext.storefront, request)
+    ? await loadStoreLocalization(storefront, request)
     : getFallbackLocalization(request);
 
   const weaverse = new WeaverseClient({
-    ...hydrogenContext,
+    storefront,
+    locale: localization.selectedLocale,
+    env,
     request,
     cache,
+    waitUntil,
     themeSchema: getThemeSchema(localization),
     components,
   });
 
-  // Add weaverse directly to the hydrogenContext instance
-  // This preserves the RouterContextProvider class instance
-  return Object.assign(hydrogenContext, { weaverse, localization });
+  return {
+    env,
+    cache,
+    waitUntil,
+    session,
+    storefront,
+    weaverse,
+    localization,
+  };
 }
+
+export type AppContext = Awaited<ReturnType<typeof createAppContext>>;

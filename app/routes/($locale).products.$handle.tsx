@@ -24,7 +24,7 @@ import {
   RECOMMENDED_PRODUCTS_QUERY,
   VARIANTS_QUERY,
 } from "~/graphql/queries";
-import type { Storefront } from "~/types/type-locale";
+import type { Storefront } from "~/.server/storefront";
 import { routeHeaders } from "~/utils/cache";
 import { getJudgemeReviews } from "~/utils/judgeme";
 import { skipRevalidationForCartActions } from "~/utils/revalidation";

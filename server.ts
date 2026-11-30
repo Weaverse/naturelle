@@ -1,8 +1,16 @@
-import * as remixBuild from "virtual:react-router/server-build"; // Virtual entry point for the app
-import { storefrontRedirect } from "@shopify/hydrogen";
-import { createRequestHandler } from "@shopify/hydrogen/oxygen";
-import { createHydrogenRouterContext } from "~/.server/context";
+import {
+  createCartServerHandlers,
+  handleShopifyRedirects,
+  handleShopifyRoutes,
+} from "@shopify/hydrogen";
+import { createRequestHandler, RouterContextProvider } from "react-router";
+import * as serverBuild from "virtual:react-router/server-build";
+import { createAppContext } from "~/.server/context";
 import { getCanonicalLocaleRedirect } from "~/utils/locale";
+import { routeTemplates } from "~/utils/route-templates";
+
+const cartHandlers = createCartServerHandlers();
+const handleRequest = createRequestHandler(serverBuild, process.env.NODE_ENV);
 
 /**
  * Export a fetch handler in module format.
@@ -14,51 +22,52 @@ export default {
     executionContext: ExecutionContext,
   ): Promise<Response> {
     try {
-      const hydrogenContext = await createHydrogenRouterContext(
+      const appContext = await createAppContext(request, env, executionContext);
+      const { storefront } = appContext;
+      const requestContext = storefront.requestContext;
+
+      const shopifyRoute = handleShopifyRoutes({
         request,
-        env,
-        executionContext,
-      );
+        requestContext,
+        storefrontClient: storefront,
+        routeTemplates,
+        handlers: [cartHandlers],
+      });
+      if (shopifyRoute) {
+        const response = await shopifyRoute;
+        await commitSession(response, appContext);
+        return response;
+      }
+
       const localeRedirect = getCanonicalLocaleRedirect(
         request,
-        hydrogenContext.localization,
+        appContext.localization,
       );
       if (localeRedirect) {
-        return Response.redirect(new URL(localeRedirect, request.url), 302);
-      }
-
-      /**
-       * Create a Remix request handler and pass
-       * Hydrogen's Storefront client to the loader context.
-       */
-      const handleRequest = createRequestHandler({
-        build: remixBuild,
-        mode: process.env.NODE_ENV,
-        getLoadContext: () => hydrogenContext,
-      });
-
-      const response = await handleRequest(request);
-
-      if (hydrogenContext.session.isPending) {
-        response.headers.set(
-          "Set-Cookie",
-          await hydrogenContext.session.commit(),
+        const response = Response.redirect(
+          new URL(localeRedirect, request.url),
+          302,
         );
+        await finalizeResponse(response, appContext);
+        return response;
       }
+
+      const routerContext = Object.assign(
+        new RouterContextProvider(),
+        appContext,
+      );
+      const response = await handleRequest(request, routerContext);
 
       if (response.status === 404) {
-        /**
-         * Check for redirects only when there's a 404 from the app.
-         * If the redirect doesn't exist, then `storefrontRedirect`
-         * will pass through the 404 response.
-         */
-        return storefrontRedirect({
+        const redirect = await handleShopifyRedirects({
           request,
-          response,
-          storefront: hydrogenContext.storefront,
+          storefrontClient: storefront,
+          routeTemplates,
         });
+        if (redirect) return redirect;
       }
 
+      await finalizeResponse(response, appContext);
       return response;
     } catch (error) {
       console.error(error);
@@ -66,3 +75,23 @@ export default {
     }
   },
 };
+
+async function finalizeResponse(
+  response: Response,
+  appContext: Awaited<ReturnType<typeof createAppContext>>,
+) {
+  await commitSession(response, appContext);
+  appContext.storefront.requestContext.applyResponseHeaders(response.headers);
+}
+
+async function commitSession(
+  response: Response,
+  appContext: Awaited<ReturnType<typeof createAppContext>>,
+) {
+  const sessionHeaders = new Headers(
+    (await appContext.session.commit()) ?? undefined,
+  );
+  for (const [name, value] of sessionHeaders) {
+    response.headers.append(name, value);
+  }
+}
