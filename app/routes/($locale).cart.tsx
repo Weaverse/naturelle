@@ -369,7 +369,7 @@ function CartNewsletter() {
 
   return (
     <section className="flex w-full items-center justify-center bg-background-subtle-1 px-5 py-12 lg:py-20">
-      <div className="flex w-full max-w-[447px] flex-col items-center gap-4">
+      <div className="flex w-full flex-col items-center gap-4">
         <IconNewsletter
           viewBox="0 0 65 64"
           className="size-16 text-text"
@@ -380,7 +380,7 @@ function CartNewsletter() {
             {cartNewsletterHeading}
           </h2>
         )}
-        <div className="flex w-full flex-col items-center gap-4">
+        <div className="flex w-full max-w-[447px] flex-col items-center gap-4">
           {cartNewsletterDescription && (
             <p className="text-center font-body text-base leading-[160%] font-normal tracking-[-0.16px] text-text">
               {cartNewsletterDescription}

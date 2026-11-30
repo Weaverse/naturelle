@@ -335,6 +335,7 @@
     "yourName": "Your name",
     "yourEmail": "Your email",
     "reviewTitle": "Review title",
+    "reviewTitlePlaceholder": "Give your review a title",
     "yourReview": "Your review",
     "reviewPlaceholder": "Share your experience with this product...",
     "submitReview": "Submit review",

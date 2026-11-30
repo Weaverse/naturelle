@@ -1,6 +1,6 @@
 import { useTranslation } from "@weaverse/hydrogen";
 import { CircleCheck } from "lucide-react";
-import { useEffect, useRef, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { useFetcher, useLoaderData } from "react-router";
 import { Button } from "~/components/button";
 import { StarRating } from "~/components/star-rating";
@@ -97,47 +97,54 @@ export function ReviewList({
       {reviews.length === 0 ? (
         <p className="py-12 text-center text-text-subtle">{emptyReviewsText}</p>
       ) : (
-        <div className="mt-6" aria-live="polite">
-          {reviews.map((review) => (
-            <article
-              key={review.id}
-              data-motion="fade-up"
-              className="grid gap-4 border-border-subtle border-b py-8 first:pt-0 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-6"
-            >
-              <div className="flex flex-col gap-3">
-                <StarRating rating={review.rating} className="gap-1" />
-                <div className="flex flex-col gap-1">
-                  <p className="text-base font-semibold leading-[1.5] tracking-[-0.01em]">
-                    {review.reviewer.name}
-                  </p>
-                  {review.verified && (
-                    <p className="flex items-center gap-1.5 text-xs font-medium text-text-subtle">
-                      <CircleCheck aria-hidden="true" className="size-3" />
-                      {t("reviews.verifiedPurchase")}
+        <div className="mt-6 flex flex-col gap-8" aria-live="polite">
+          {reviews.map((review, index) => (
+            <Fragment key={review.id}>
+              <article
+                data-motion="fade-up"
+                className="grid gap-4 lg:grid-cols-[240px_minmax(0,1fr)] lg:gap-6"
+              >
+                <div className="flex flex-col gap-3">
+                  <StarRating rating={review.rating} className="gap-1" />
+                  <div className="flex flex-col gap-1">
+                    <p className="text-base font-semibold leading-[1.5] tracking-[-0.01em]">
+                      {review.reviewer.name}
+                    </p>
+                    {review.verified && (
+                      <p className="flex items-center gap-1.5 text-xs font-medium text-text-subtle">
+                        <CircleCheck aria-hidden="true" className="size-3" />
+                        {t("reviews.verifiedPurchase")}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <div className="min-w-0 space-y-3">
+                  {review.title && (
+                    <p className="font-heading text-xl font-normal leading-normal tracking-[-0.01em] text-text">
+                      {review.title}
                     </p>
                   )}
-                </div>
-              </div>
-              <div className="min-w-0 space-y-3">
-                {review.title && (
-                  <p className="font-heading text-xl font-normal leading-normal tracking-[-0.01em] text-text">
-                    {review.title}
+                  <time className="block text-[13px] leading-[1.6] tracking-[-0.01em] text-text-subtle">
+                    {formatReviewDate(review.created_at, locale)}
+                  </time>
+                  <p className="text-[15px] leading-[1.6] tracking-[-0.01em]">
+                    {review.body}
                   </p>
-                )}
-                <time className="block text-[13px] leading-[1.6] tracking-[-0.01em] text-text-subtle">
-                  {formatReviewDate(review.created_at, locale)}
-                </time>
-                <p className="text-[15px] leading-[1.6] tracking-[-0.01em]">
-                  {review.body}
-                </p>
-              </div>
-            </article>
+                </div>
+              </article>
+              {index < reviews.length - 1 && (
+                <div
+                  aria-hidden="true"
+                  className="border-border-subtle border-t"
+                />
+              )}
+            </Fragment>
           ))}
         </div>
       )}
 
       {currentPage < totalPage && (
-        <div className="flex justify-center pt-6">
+        <div className="mt-6 flex justify-center border-border-subtle border-t pt-6">
           <Button
             variant="outline"
             className="text-base font-medium leading-[1.6] tracking-[-0.01em]"
