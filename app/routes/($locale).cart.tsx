@@ -88,6 +88,7 @@ function CartNewsletter() {
   const formRef = useRef<HTMLFormElement>(null);
   const isSubmitting = fetcher.state !== "idle";
   const isSuccess = Boolean(fetcher.state === "idle" && fetcher.data?.ok);
+  const error = fetcher.state === "idle" ? fetcher.data?.error : null;
 
   useEffect(() => {
     if (isSuccess) {
@@ -108,39 +109,54 @@ function CartNewsletter() {
   return (
     <section className="flex w-full items-center justify-center bg-background-subtle-1 px-5 py-12 lg:py-20">
       <div className="flex w-full flex-col items-center gap-4">
-        <IconNewsletter className="size-16 text-text" aria-hidden="true" />
-        <div className="flex max-w-xl flex-col items-center gap-2 text-center">
-          <h2 className="font-heading text-3xl text-text">
+        <IconNewsletter
+          viewBox="0 0 65 64"
+          className="size-16 text-text"
+          aria-hidden="true"
+        />
+        {cartNewsletterHeading ? (
+          <h2 className="w-full text-center font-heading leading-[110%] font-normal text-text">
             {cartNewsletterHeading}
           </h2>
-          <p className="text-text-subtle">{cartNewsletterDescription}</p>
-        </div>
-        <fetcher.Form
-          ref={formRef}
-          method="post"
-          action={newsletterAction}
-          className="flex w-full max-w-xl flex-col gap-2 sm:flex-row"
-        >
-          <Input
-            type="email"
-            name="email"
-            required
-            placeholder={cartNewsletterPlaceholder}
-            className="min-w-0 flex-1"
-          />
-          <Button type="submit" disabled={isSubmitting} loading={isSubmitting}>
-            {cartNewsletterButtonText}
-          </Button>
-        </fetcher.Form>
-        {isSuccess ? (
-          <p role="status" className="text-sm text-text-subtle">
-            {cartNewsletterSuccessMessage}
-          </p>
-        ) : fetcher.data?.error ? (
-          <p role="alert" className="text-sm text-red-600">
-            {fetcher.data.error}
-          </p>
         ) : null}
+        <div className="flex w-full max-w-[447px] flex-col items-center gap-4">
+          {cartNewsletterDescription ? (
+            <p className="text-center font-body text-base leading-[160%] font-normal tracking-[-0.16px] text-text">
+              {cartNewsletterDescription}
+            </p>
+          ) : null}
+          <fetcher.Form
+            ref={formRef}
+            method="post"
+            action={newsletterAction}
+            className="flex w-full items-stretch gap-3"
+          >
+            <div className="min-w-0 flex-1 rounded-xl bg-background-basic">
+              <Input
+                variant="custom"
+                type="email"
+                name="email"
+                placeholder={cartNewsletterPlaceholder}
+                required
+                className="rounded-xl px-4 text-left font-body text-base leading-[160%] font-normal tracking-[-0.16px] text-text placeholder:text-text"
+              />
+            </div>
+            <Button
+              type="submit"
+              loading={isSubmitting}
+              disabled={isSubmitting}
+              className="shrink-0 text-base leading-[160%] tracking-[-0.16px]"
+            >
+              {cartNewsletterButtonText}
+            </Button>
+          </fetcher.Form>
+        </div>
+        <div aria-live="polite" className="text-center text-sm">
+          {isSuccess ? (
+            <p className="text-green-700">{cartNewsletterSuccessMessage}</p>
+          ) : null}
+          {error ? <p className="text-red-700">{error}</p> : null}
+        </div>
       </div>
     </section>
   );

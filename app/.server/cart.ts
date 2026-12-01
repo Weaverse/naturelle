@@ -10,8 +10,10 @@ import type { Storefront } from "~/.server/storefront";
 import { CACHE_NONE } from "~/utils/cache";
 import {
   CART_BUYER_IDENTITY_PATH,
+  CART_CODES_PATH,
   CART_GIFT_CARDS_PATH,
 } from "~/utils/cart-code";
+import { applyCartCode } from "~/utils/cart-codes.server";
 import { safeRedirectPath } from "~/utils/misc";
 
 const CART_FRAGMENT = gql(`
@@ -112,6 +114,10 @@ const CART_GIFT_CARDS_ADD = gql(`
   ) @inContext(country: $country, language: $language) {
     cartGiftCardCodesAdd(cartId: $cartId, giftCardCodes: $giftCardCodes) {
       cart {
+        discountCodes {
+          code
+          applicable
+        }
         appliedGiftCards {
           id
           lastCharacters
@@ -121,6 +127,11 @@ const CART_GIFT_CARDS_ADD = gql(`
         code
         field
         message
+      }
+      warnings {
+        code
+        message
+        target
       }
     }
   }
@@ -153,8 +164,44 @@ const CART_GIFT_CARDS_QUERY = gql(`
     $language: LanguageCode
   ) @inContext(country: $country, language: $language) {
     cart(id: $cartId) {
+      discountCodes {
+        code
+      }
       appliedGiftCards {
         id
+        lastCharacters
+      }
+    }
+  }
+`);
+
+const CART_DISCOUNT_CODES_UPDATE = gql(`
+  mutation NaturelleCartDiscountCodesUpdate(
+    $cartId: ID!
+    $discountCodes: [String!]!
+    $country: CountryCode
+    $language: LanguageCode
+  ) @inContext(country: $country, language: $language) {
+    cartDiscountCodesUpdate(cartId: $cartId, discountCodes: $discountCodes) {
+      cart {
+        discountCodes {
+          code
+          applicable
+        }
+        appliedGiftCards {
+          id
+          lastCharacters
+        }
+      }
+      userErrors {
+        code
+        field
+        message
+      }
+      warnings {
+        code
+        message
+        target
       }
     }
   }
@@ -280,6 +327,87 @@ export function createNaturelleCartHandlers({
         return form
           ? formRedirect(request, form.get("redirectTo"))
           : { type: "json", data: { userErrors } };
+      },
+    ),
+    codes: createShopifyRouteHandler(
+      CART_CODES_PATH,
+      "POST",
+      async ({ request, ...context }: CartContext) => {
+        const storefront = context.storefrontClient as Storefront;
+        const { form, json } = await readRequestBody(request);
+        const code = String(form?.get("code") ?? json?.code ?? "").trim();
+        const allowDiscountCode =
+          String(
+            form?.get("allowDiscountCode") ?? json?.allowDiscountCode ?? "",
+          ) === "true";
+        const allowGiftCard =
+          String(form?.get("allowGiftCard") ?? json?.allowGiftCard ?? "") ===
+          "true";
+        const cartId = getCartId(request);
+
+        if (!(cartId && code && (allowDiscountCode || allowGiftCard))) {
+          return {
+            type: "error",
+            status: 400,
+            error: {
+              code: "invalid_cart_code_request",
+              message: "The cart code request is incomplete.",
+            },
+          };
+        }
+
+        await updateCartCountry(
+          request,
+          storefront,
+          undefined,
+          await customerAccessToken(),
+        );
+        const result = await applyCartCode(
+          {
+            async get() {
+              const response = await storefront.graphql(CART_GIFT_CARDS_QUERY, {
+                variables: { cartId },
+                cache: CACHE_NONE,
+              });
+              if (response.errors) {
+                throw new Error(response.errors[0].message);
+              }
+              return response.data?.cart ?? null;
+            },
+            async addGiftCardCodes(giftCardCodes) {
+              const response = await storefront.graphql(CART_GIFT_CARDS_ADD, {
+                variables: { cartId, giftCardCodes },
+              });
+              return {
+                errors: response.errors,
+                cart: response.data?.cartGiftCardCodesAdd?.cart,
+                userErrors:
+                  response.data?.cartGiftCardCodesAdd?.userErrors ?? [],
+                warnings: response.data?.cartGiftCardCodesAdd?.warnings ?? [],
+              };
+            },
+            async updateDiscountCodes(discountCodes) {
+              const response = await storefront.graphql(
+                CART_DISCOUNT_CODES_UPDATE,
+                { variables: { cartId, discountCodes } },
+              );
+              return {
+                errors: response.errors,
+                cart: response.data?.cartDiscountCodesUpdate?.cart,
+                userErrors:
+                  response.data?.cartDiscountCodesUpdate?.userErrors ?? [],
+                warnings:
+                  response.data?.cartDiscountCodesUpdate?.warnings ?? [],
+              };
+            },
+          },
+          code,
+          { allowDiscountCode, allowGiftCard },
+        );
+
+        return form
+          ? formRedirect(request, form.get("redirectTo"))
+          : { type: "json", data: result };
       },
     ),
     giftCards: createShopifyRouteHandler(
