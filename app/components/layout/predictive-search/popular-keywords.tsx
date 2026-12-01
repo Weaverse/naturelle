@@ -1,4 +1,7 @@
-import { useThemeSettings, useTranslation } from "@weaverse/hydrogen/react-router";
+import {
+  useThemeSettings,
+  useTranslation,
+} from "@weaverse/hydrogen/react-router";
 
 export function PopularKeywords({
   onKeywordClick,

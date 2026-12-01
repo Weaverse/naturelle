@@ -19,7 +19,9 @@ function usePublishOnLocation(publish: () => void, ready = true) {
   // The route identity intentionally controls event publication.
   // oxlint-disable-next-line react/exhaustive-deps
   useEffect(() => {
-    if (ready) publish();
+    if (ready) {
+      publish();
+    }
   }, [pathname, search, ready]);
 }
 
@@ -67,7 +69,9 @@ export function SearchView({
 }
 
 export function toAnalyticsCart(cart: CartData | null): AnalyticsCart | null {
-  if (!cart?.id) return null;
+  if (!cart?.id) {
+    return null;
+  }
   return {
     id: cart.id,
     updatedAt: cart.updatedAt,
@@ -76,7 +80,9 @@ export function toAnalyticsCart(cart: CartData | null): AnalyticsCart | null {
       nodes: cart.lines.nodes.flatMap((line) => {
         const merchandise = line.merchandise;
         const product = merchandise?.product;
-        if (!merchandise?.id || !product?.id) return [];
+        if (!merchandise?.id || !product?.id) {
+          return [];
+        }
         return [
           {
             id: line.id,

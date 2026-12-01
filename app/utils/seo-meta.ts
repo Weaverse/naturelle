@@ -57,6 +57,8 @@ function mediaMimeType(url?: Maybe<string>) {
   return "image/jpeg";
 }
 
+// The branches below map independent SEO fields to independent descriptors.
+// oxlint-disable-next-line weaverse/cognitive-complexity
 export function getSeoMeta(
   ...inputs: (SeoConfig | null | undefined)[]
 ): MetaDescriptor[] {

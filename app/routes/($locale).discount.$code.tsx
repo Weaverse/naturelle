@@ -47,10 +47,13 @@ export async function loader({ request, context, params }: LoaderFunctionArgs) {
     context.localization.selectedLocale,
   );
   const target = new URL(redirectPath, request.url);
-  for (const [key, value] of url.searchParams)
+  for (const [key, value] of url.searchParams) {
     target.searchParams.append(key, value);
+  }
   const redirectUrl = `${target.pathname}${target.search}${target.hash}`;
-  if (!params.code) return redirect(redirectUrl);
+  if (!params.code) {
+    return redirect(redirectUrl);
+  }
 
   const existingCartId = getCartId(request);
   let cartId: string | undefined;
@@ -58,7 +61,9 @@ export async function loader({ request, context, params }: LoaderFunctionArgs) {
     const result = await context.storefront.graphql(CART_DISCOUNT_UPDATE, {
       variables: { cartId: existingCartId, discountCodes: [params.code] },
     });
-    if (result.errors) throw new Error(result.errors[0].message);
+    if (result.errors) {
+      throw new Error(result.errors[0].message);
+    }
     cartId = result.data?.cartDiscountCodesUpdate?.cart?.id;
   } else {
     const result = await context.storefront.graphql(CART_CREATE_WITH_DISCOUNT, {
@@ -69,7 +74,9 @@ export async function loader({ request, context, params }: LoaderFunctionArgs) {
         },
       },
     });
-    if (result.errors) throw new Error(result.errors[0].message);
+    if (result.errors) {
+      throw new Error(result.errors[0].message);
+    }
     cartId = result.data?.cartCreate?.cart?.id;
   }
 

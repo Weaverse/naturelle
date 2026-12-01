@@ -44,7 +44,9 @@ export async function loader({ request, context, params }: LoaderFunctionArgs) {
       },
     },
   });
-  if (result.errors) throw new Error(result.errors[0].message);
+  if (result.errors) {
+    throw new Error(result.errors[0].message);
+  }
   const payload = result.data?.cartCreate;
   if (payload?.userErrors.length || !payload?.cart?.checkoutUrl) {
     throw new Response("Link may be expired. Try checking the URL.", {

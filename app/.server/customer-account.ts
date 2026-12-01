@@ -34,7 +34,9 @@ let cached:
   | undefined;
 
 function getCustomerSession(env: CustomerAccountEnv) {
-  if (!hasCustomerAccounts(env)) return undefined;
+  if (!hasCustomerAccounts(env)) {
+    return undefined;
+  }
   const key = `${env.SHOP_ID}:${env.PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID}`;
   if (cached?.key !== key) {
     const session = createCustomerSession({
@@ -117,7 +119,9 @@ export function createCustomerAccount({
 
   async function requireAccessToken() {
     const accessToken = await getAccessToken();
-    if (!accessToken) throw loginRedirect();
+    if (!accessToken) {
+      throw loginRedirect();
+    }
     return accessToken;
   }
 

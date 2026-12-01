@@ -222,7 +222,9 @@ function CartActionLinks({
 }) {
   const { t } = useTranslation();
   const { enableDiscountCode, enableGiftCard } = settings;
-  if (!(enableDiscountCode || enableGiftCard)) return null;
+  if (!(enableDiscountCode || enableGiftCard)) {
+    return null;
+  }
 
   return (
     <div className="flex flex-wrap items-center justify-end gap-x-2 font-body text-base leading-none font-normal tracking-[-0.16px] text-text">
@@ -268,7 +270,9 @@ function AppliedCartCodes({
   const applicableCodes = discountCodes.filter(
     (discount) => discount.applicable,
   );
-  if (!(appliedGiftCards.length || applicableCodes.length)) return null;
+  if (!(appliedGiftCards.length || applicableCodes.length)) {
+    return null;
+  }
 
   return (
     <div className={cn("flex flex-wrap gap-2", className)}>
@@ -325,8 +329,11 @@ function GiftCardChip({
       intent: "remove",
       appliedGiftCardIds: [giftCard.id],
     });
-    if (errors.length === 0) refresh();
-    else setRemoving(false);
+    if (errors.length === 0) {
+      refresh();
+    } else {
+      setRemoving(false);
+    }
   }
 
   return (

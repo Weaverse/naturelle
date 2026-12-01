@@ -1,5 +1,8 @@
 import type { WeaverseComponentProps } from "@weaverse/hydrogen/react-router";
-import { createSchema, IMAGES_PLACEHOLDERS } from "@weaverse/hydrogen/react-router";
+import {
+  createSchema,
+  IMAGES_PLACEHOLDERS,
+} from "@weaverse/hydrogen/react-router";
 import {
   type CSSProperties,
   createContext,

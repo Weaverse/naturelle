@@ -8,7 +8,7 @@ type AddLine = {
   merchandiseId?: string;
   quantity?: number;
   sellingPlanId?: string;
-  attributes?: Array<{ key: string; value: string }>;
+  attributes?: { key: string; value: string }[];
   selectedVariant?: unknown;
 };
 
@@ -46,7 +46,9 @@ export function AddToCartButton({
   );
 
   useEffect(() => {
-    if (!submitted || pending) return;
+    if (!submitted || pending) {
+      return;
+    }
     setSubmitted(false);
     onFetchingStateChange?.("idle");
     if (errors.cart.userErrors.length === 0 && errors.network.length === 0) {
@@ -54,7 +56,9 @@ export function AddToCartButton({
     }
   }, [errors, onAdded, onFetchingStateChange, pending, submitted]);
 
-  if (!line) return null;
+  if (!line) {
+    return null;
+  }
 
   return (
     <form

@@ -1,4 +1,7 @@
-import { createSchema, type WeaverseComponentProps } from "@weaverse/hydrogen/react-router";
+import {
+  createSchema,
+  type WeaverseComponentProps,
+} from "@weaverse/hydrogen/react-router";
 import type { CSSProperties, Ref } from "react";
 import { useWeaverseStudioCheck } from "~/hooks/use-weaverse-studio-check";
 import { cn } from "~/utils/cn";

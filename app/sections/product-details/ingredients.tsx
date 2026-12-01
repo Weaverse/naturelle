@@ -1,4 +1,7 @@
-import { createSchema, type WeaverseComponentProps } from "@weaverse/hydrogen/react-router";
+import {
+  createSchema,
+  type WeaverseComponentProps,
+} from "@weaverse/hydrogen/react-router";
 import { Clock, Droplet, type LucideIcon, Sparkles } from "lucide-react";
 import type { Ref } from "react";
 import { cn } from "~/utils/cn";

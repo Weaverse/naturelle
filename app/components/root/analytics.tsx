@@ -18,7 +18,9 @@ function getDataLayer() {
 
 function addGtmDestination() {
   const bus = window.Shopify?.analytics;
-  if (gtmDestinationAdded || !bus) return;
+  if (gtmDestinationAdded || !bus) {
+    return;
+  }
   gtmDestinationAdded = true;
   bus.addDestination({
     name: "gtm",
@@ -77,7 +79,9 @@ function getCartTotal(cart: AnalyticsCart | null) {
 }
 
 function getCartQuantity(cart: AnalyticsCart | null) {
-  if (!cart) return undefined;
+  if (!cart) {
+    return undefined;
+  }
   const lines =
     cart.lines.nodes ?? cart.lines.edges?.map(({ node }) => node) ?? [];
   return lines.reduce((total, line) => total + line.quantity, 0);
@@ -95,13 +99,17 @@ export function CustomAnalytics(): null {
   const id = rootData?.googleGtmID?.trim();
 
   useEffect(() => {
-    if (!(id && GTM_ID_PATTERN.test(id))) return;
+    if (!(id && GTM_ID_PATTERN.test(id))) {
+      return;
+    }
     getDataLayer();
     addGtmDestination();
   }, [id]);
 
   useEffect(() => {
-    if (!(id && GTM_ID_PATTERN.test(id))) return;
+    if (!(id && GTM_ID_PATTERN.test(id))) {
+      return;
+    }
 
     let didLoad = Boolean(document.getElementById(GTM_SCRIPT_ID));
     let didSchedule = false;
@@ -120,7 +128,9 @@ export function CustomAnalytics(): null {
     function loadGtm() {
       cleanupIntentEvents();
       didSchedule = false;
-      if (didLoad || !canLoadGtm()) return;
+      if (didLoad || !canLoadGtm()) {
+        return;
+      }
 
       didLoad = true;
       getDataLayer().push({ "gtm.start": Date.now(), event: "gtm.js" });
@@ -134,7 +144,9 @@ export function CustomAnalytics(): null {
     }
 
     function scheduleGtm() {
-      if (didLoad || didSchedule || !canLoadGtm()) return;
+      if (didLoad || didSchedule || !canLoadGtm()) {
+        return;
+      }
       didSchedule = true;
       for (const event of INTENT_EVENTS) {
         window.addEventListener(event, loadGtm, {
@@ -163,7 +175,9 @@ export function CustomAnalytics(): null {
 }
 
 function getSafePath(url: unknown) {
-  if (typeof url !== "string" || !url) return undefined;
+  if (typeof url !== "string" || !url) {
+    return undefined;
+  }
   try {
     return new URL(url, window.location.origin).pathname;
   } catch {

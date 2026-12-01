@@ -1,4 +1,7 @@
-import { createSchema, useChildInstances } from "@weaverse/hydrogen/react-router";
+import {
+  createSchema,
+  useChildInstances,
+} from "@weaverse/hydrogen/react-router";
 import React, { type CSSProperties } from "react";
 import { Button } from "~/components/button";
 import { layoutInputs, Section, type SectionProps } from "~/components/section";

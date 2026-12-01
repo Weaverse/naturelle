@@ -10,6 +10,7 @@ const STATIC_PATHS = [
   "/assets",
   "/favicon.ico",
   "/robots.txt",
+  "/admin",
   "/.well-known",
   "/cdn-cgi",
   "/api",

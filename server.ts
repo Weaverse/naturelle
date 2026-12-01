@@ -51,10 +51,12 @@ export default {
         appContext.localization,
       );
       if (localeRedirect) {
-        const response = Response.redirect(
-          new URL(localeRedirect, request.url),
-          302,
-        );
+        const response = new Response(null, {
+          status: 302,
+          headers: {
+            Location: new URL(localeRedirect, request.url).toString(),
+          },
+        });
         await finalizeResponse(response, appContext);
         return response;
       }
@@ -71,7 +73,9 @@ export default {
           storefrontClient: storefront,
           routeTemplates,
         });
-        if (redirect) return redirect;
+        if (redirect) {
+          return redirect;
+        }
       }
 
       await finalizeResponse(response, appContext);

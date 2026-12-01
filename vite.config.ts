@@ -438,6 +438,14 @@ export default defineConfig(({ isSsrBuild }) => ({
        * @see https://vitejs.dev/config/dep-optimization-options
        */
       include: [
+        "react",
+        "react/jsx-runtime",
+        "react/jsx-dev-runtime",
+        "react-dom",
+        "react-dom/server",
+        "react-router > set-cookie-parser",
+        "react-router > cookie",
+        "react-router",
         "@radix-ui/react-primitive",
         "ts-easing",
         "fast-shallow-equal",

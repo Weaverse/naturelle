@@ -1,5 +1,8 @@
 import * as Accordion from "@radix-ui/react-accordion";
-import { createSchema, type WeaverseComponentProps } from "@weaverse/hydrogen/react-router";
+import {
+  createSchema,
+  type WeaverseComponentProps,
+} from "@weaverse/hydrogen/react-router";
 import type { RefObject } from "react";
 import { IconCaret } from "~/components/icon";
 import { Link } from "~/components/link";

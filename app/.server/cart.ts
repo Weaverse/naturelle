@@ -201,7 +201,9 @@ async function updateCartCountry(
   customerAccessToken?: string,
   cartId = getCartId(request),
 ) {
-  if (!cartId) return [] as CartUserError[];
+  if (!cartId) {
+    return [] as CartUserError[];
+  }
   const result = await storefront.graphql(CART_BUYER_IDENTITY_UPDATE, {
     variables: {
       cartId,
@@ -210,7 +212,9 @@ async function updateCartCountry(
         : { countryCode },
     },
   });
-  if (result.errors) throw new Error(result.errors[0].message);
+  if (result.errors) {
+    throw new Error(result.errors[0].message);
+  }
   return (result.data?.cartBuyerIdentityUpdate?.userErrors ??
     []) as CartUserError[];
 }
@@ -347,7 +351,9 @@ export function createNaturelleCartHandlers({
               appliedGiftCardIds: values("appliedGiftCardIds"),
             },
           });
-          if (result.errors) throw new Error(result.errors[0].message);
+          if (result.errors) {
+            throw new Error(result.errors[0].message);
+          }
           userErrors = (result.data?.cartGiftCardCodesRemove?.userErrors ??
             []) as CartUserError[];
         } else {

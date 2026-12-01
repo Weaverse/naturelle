@@ -1,4 +1,7 @@
-import { createSchema, type WeaverseComponentProps } from "@weaverse/hydrogen/react-router";
+import {
+  createSchema,
+  type WeaverseComponentProps,
+} from "@weaverse/hydrogen/react-router";
 import type { Ref } from "react";
 import { ProductMetafieldEmptyState } from "./metafield-empty-state";
 import {

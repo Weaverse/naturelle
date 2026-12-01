@@ -1,4 +1,7 @@
-import type { InspectorGroup, WeaverseImage } from "@weaverse/hydrogen/react-router";
+import type {
+  InspectorGroup,
+  WeaverseImage,
+} from "@weaverse/hydrogen/react-router";
 import type { VariantProps } from "class-variance-authority";
 import { cva } from "class-variance-authority";
 import { Image } from "~/components/image";

@@ -90,7 +90,9 @@ function CartNewsletter() {
   const isSuccess = Boolean(fetcher.state === "idle" && fetcher.data?.ok);
 
   useEffect(() => {
-    if (isSuccess) formRef.current?.reset();
+    if (isSuccess) {
+      formRef.current?.reset();
+    }
   }, [isSuccess]);
 
   if (!klaviyoConfigured) {

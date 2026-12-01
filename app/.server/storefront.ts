@@ -24,7 +24,9 @@ const BUYER_IP_HEADERS = [
 function getBuyerIp(headers: Headers): string | undefined {
   for (const header of BUYER_IP_HEADERS) {
     const buyerIp = headers.get(header)?.split(",")[0]?.trim();
-    if (buyerIp) return buyerIp;
+    if (buyerIp) {
+      return buyerIp;
+    }
   }
   return process.env.NODE_ENV === "production" ? undefined : "127.0.0.1";
 }

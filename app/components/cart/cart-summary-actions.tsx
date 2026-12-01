@@ -55,7 +55,9 @@ export async function postGiftCards(body: GiftCardsRequest) {
     const result = (await response.json().catch((): null => null)) as {
       userErrors?: { message: string }[];
     } | null;
-    if (response.ok && result) return result.userErrors ?? [];
+    if (response.ok && result) {
+      return result.userErrors ?? [];
+    }
   } catch {
     // Returned as a regular form error below.
   }
@@ -67,8 +69,11 @@ function useSubmissionPhase(pending: boolean) {
     "idle",
   );
   useEffect(() => {
-    if (phase === "sent" && pending) setPhase("pending");
-    else if (phase === "pending" && !pending) setPhase("done");
+    if (phase === "sent" && pending) {
+      setPhase("pending");
+    } else if (phase === "pending" && !pending) {
+      setPhase("done");
+    }
   }, [pending, phase]);
   return [phase, setPhase] as const;
 }
@@ -269,13 +274,17 @@ export function GiftCardDialog({
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const giftCardCode = code.trim();
-    if (!giftCardCode) return;
+    if (!giftCardCode) {
+      return;
+    }
     setStatus("loading");
     const errors = await postGiftCards({
       intent: "add",
       giftCardCodes: [giftCardCode],
     });
-    if (errors.length === 0) refresh();
+    if (errors.length === 0) {
+      refresh();
+    }
     setStatus(errors.length === 0 ? "success" : "error");
   }
 

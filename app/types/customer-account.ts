@@ -1,7 +1,7 @@
 import type { CustomerAccountDocument } from "@shopify/hydrogen/customer-account";
-import { CUSTOMER_DETAILS_QUERY } from "~/graphql/customer-account/customer-details-query";
-import { CUSTOMER_ORDER_QUERY } from "~/graphql/customer-account/customer-order-query";
-import { CUSTOMER_ORDERS_QUERY } from "~/graphql/customer-account/customer-orders-query";
+import { type CUSTOMER_DETAILS_QUERY } from "~/graphql/customer-account/customer-details-query";
+import { type CUSTOMER_ORDER_QUERY } from "~/graphql/customer-account/customer-order-query";
+import { type CUSTOMER_ORDERS_QUERY } from "~/graphql/customer-account/customer-orders-query";
 
 type ResultOf<Doc> =
   Doc extends CustomerAccountDocument<infer Result, infer _Variables, string>

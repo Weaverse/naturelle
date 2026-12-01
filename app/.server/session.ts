@@ -60,7 +60,9 @@ export class AppSession implements WritableCustomerSessionManager {
   }
 
   async commit() {
-    if (!this.isPending) return;
+    if (!this.isPending) {
+      return;
+    }
     this.isPending = false;
     return {
       "Set-Cookie": await this.#sessionStorage.commitSession(this.#session),
