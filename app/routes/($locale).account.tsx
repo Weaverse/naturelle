@@ -1,6 +1,5 @@
 import { useTranslation } from "@weaverse/hydrogen/react-router";
 import {
-  Form,
   type LoaderFunctionArgs,
   NavLink,
   Outlet,
@@ -14,7 +13,7 @@ import { skipRevalidationForCartActions } from "~/utils/revalidation";
 export const shouldRevalidate = skipRevalidationForCartActions;
 
 export async function loader({ context }: LoaderFunctionArgs) {
-  const { data, errors } = await context.customerAccount.query(
+  const { data, errors } = await context.customerAccount.graphql(
     CUSTOMER_DETAILS_QUERY,
   );
 
@@ -89,10 +88,11 @@ function AccountMenu() {
 
 function Logout() {
   const { t } = useTranslation();
-  const logoutPath = usePrefixPathWithLocale("/account/logout");
+  const returnTo = usePrefixPathWithLocale("/");
+  const logoutPath = `/account/logout?return_to=${encodeURIComponent(returnTo)}`;
   return (
-    <Form className="account-logout" method="POST" action={logoutPath}>
+    <form className="account-logout" method="POST" action={logoutPath}>
       &nbsp;<button type="submit">{t("account.signOut")}</button>
-    </Form>
+    </form>
   );
 }

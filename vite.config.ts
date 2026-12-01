@@ -18,7 +18,6 @@ const CHECK_IGNORES = [
   "icons",
   "patches",
   "storefront-api.generated.d.ts",
-  "customer-account-api.generated.d.ts",
   ".shopify",
   ".react-router",
   "app/utils/string-parser.ts",

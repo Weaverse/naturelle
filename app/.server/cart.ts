@@ -174,7 +174,7 @@ async function readRequestBody(request: Request) {
   }
   return {
     form: null,
-    json: (await request.json().catch(() => null)) as Record<
+    json: (await request.json().catch((): null => null)) as Record<
       string,
       unknown
     > | null,
@@ -198,13 +198,16 @@ async function updateCartCountry(
   request: Request,
   storefront: Storefront,
   countryCode = storefront.i18n.country,
+  customerAccessToken?: string,
+  cartId = getCartId(request),
 ) {
-  const cartId = getCartId(request);
   if (!cartId) return [] as CartUserError[];
   const result = await storefront.graphql(CART_BUYER_IDENTITY_UPDATE, {
     variables: {
       cartId,
-      buyerIdentity: { countryCode },
+      buyerIdentity: customerAccessToken
+        ? { countryCode, customerAccessToken }
+        : { countryCode },
     },
   });
   if (result.errors) throw new Error(result.errors[0].message);
@@ -217,17 +220,43 @@ async function updateCartCountry(
  * cover yet. Register these before `cartHandlers` so market identity is synced
  * before every mutation and gift cards remain supported.
  */
-export function createNaturelleCartHandlers() {
+export function createNaturelleCartHandlers({
+  getCustomerAccessToken,
+}: {
+  getCustomerAccessToken: () => Promise<string | undefined>;
+}) {
+  async function customerAccessToken() {
+    return getCustomerAccessToken().catch((): undefined => undefined);
+  }
+
   return {
     post: createShopifyRouteHandler(
       "/api/cart",
       "POST",
       async (context: CartContext) => {
+        const token = await customerAccessToken();
+        const existingCartId = getCartId(context.request);
         await updateCartCountry(
           context.request,
           context.storefrontClient as Storefront,
+          undefined,
+          token,
         );
-        return cartHandlers.post(context);
+        const result = await cartHandlers.post(context);
+        const createdCartId =
+          !existingCartId && result.type === "json"
+            ? (result.data as { cart?: { id?: string } } | undefined)?.cart?.id
+            : undefined;
+        if (token && createdCartId) {
+          await updateCartCountry(
+            context.request,
+            context.storefrontClient as Storefront,
+            undefined,
+            token,
+            createdCartId,
+          );
+        }
+        return result;
       },
     ),
     buyerIdentity: createShopifyRouteHandler(
@@ -242,6 +271,7 @@ export function createNaturelleCartHandlers() {
           request,
           context.storefrontClient as Storefront,
           countryCode,
+          await customerAccessToken(),
         );
         return form
           ? formRedirect(request, form.get("redirectTo"))
@@ -274,7 +304,12 @@ export function createNaturelleCartHandlers() {
           };
         }
 
-        await updateCartCountry(request, storefront);
+        await updateCartCountry(
+          request,
+          storefront,
+          undefined,
+          await customerAccessToken(),
+        );
         let userErrors: CartUserError[] = [];
         if (intent === "add") {
           const giftCardCodes = values("giftCardCodes");

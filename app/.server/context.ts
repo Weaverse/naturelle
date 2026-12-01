@@ -1,4 +1,5 @@
 import { WeaverseClient } from "@weaverse/hydrogen/react-router";
+import { createCustomerAccount } from "~/.server/customer-account";
 import { AppSession } from "~/.server/session";
 import { createRequestStorefront } from "~/.server/storefront";
 import {
@@ -42,6 +43,14 @@ export async function createAppContext(
     ? await loadStoreLocalization(storefront, request)
     : getFallbackLocalization(request);
 
+  const customerAccount = createCustomerAccount({
+    env,
+    request,
+    session,
+    storefront,
+    localization,
+  });
+
   const weaverse = new WeaverseClient({
     storefront,
     locale: localization.selectedLocale,
@@ -51,6 +60,7 @@ export async function createAppContext(
     waitUntil,
     themeSchema: getThemeSchema(localization),
     components,
+    customerAccount,
   });
 
   return {
@@ -59,6 +69,7 @@ export async function createAppContext(
     waitUntil,
     session,
     storefront,
+    customerAccount,
     weaverse,
     localization,
   };

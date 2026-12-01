@@ -1,9 +1,5 @@
 import { flattenConnection } from "@shopify/hydrogen";
 import { useTranslation } from "@weaverse/hydrogen/react-router";
-import type {
-  CustomerOrdersFragment,
-  OrderItemFragment,
-} from "customer-account-api.generated";
 import {
   type LoaderFunctionArgs,
   type MetaFunction,
@@ -18,6 +14,10 @@ import { useRootLoaderData } from "~/root";
 import { getPaginationVariables } from "~/utils/pagination";
 import { DEFAULT_LOCALE } from "~/utils/const";
 import { formatDate } from "~/utils/locale";
+import type {
+  CustomerOrdersFragment,
+  OrderItemFragment,
+} from "~/types/customer-account";
 
 export const meta: MetaFunction = () => {
   return [{ title: "Orders" }];
@@ -28,7 +28,7 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
     pageBy: 20,
   });
 
-  const { data, errors } = await context.customerAccount.query(
+  const { data, errors } = await context.customerAccount.graphql(
     CUSTOMER_ORDERS_QUERY,
     {
       variables: {

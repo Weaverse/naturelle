@@ -1,10 +1,6 @@
 import { Dialog } from "@headlessui/react";
 import type { CustomerAddressInput } from "@shopify/hydrogen/customer-account-api-types";
 import { useTranslation } from "@weaverse/hydrogen/react-router";
-import type {
-  AddressFragment,
-  CustomerFragment,
-} from "customer-account-api.generated";
 import { useEffect, useState } from "react";
 import {
   Form,
@@ -17,6 +13,14 @@ import { Button } from "~/components/button";
 import { Checkbox } from "~/components/checkbox";
 import { Input } from "~/components/input";
 import { IconClose } from "../icon";
+import type {
+  AddressFragment,
+  CustomerFragment,
+} from "~/types/customer-account";
+
+type AddressFormData = Omit<CustomerAddressInput, "countryCode"> & {
+  countryCode?: string;
+};
 
 function AddressCard(props: {
   address: AddressFragment;
@@ -36,7 +40,7 @@ function AddressCard(props: {
       </p>
       <p>{address.address1}</p>
       <p>
-        {address.city}, {address.territoryCode}
+        {address.city}, {address.countryCode}
       </p>
       <p>{address.zip}</p>
       <p></p>
@@ -202,19 +206,18 @@ function EditAddress({ address }: { address: AddressFragment }) {
 
 function NewAddressForm({ onClose }: { onClose: () => void }) {
   const { t } = useTranslation();
-  const newAddress = {
+  const newAddress: AddressFormData = {
     address1: "",
     address2: "",
     city: "",
     company: "",
-    territoryCode: "",
+    countryCode: "",
     firstName: "",
-    id: "new",
     lastName: "",
     phoneNumber: "",
     zoneCode: "",
     zip: "",
-  } as CustomerAddressInput;
+  };
 
   return (
     <AddressForm
@@ -261,7 +264,7 @@ export function AddressForm({
   children,
 }: {
   addressId: AddressFragment["id"];
-  address: CustomerAddressInput;
+  address: AddressFormData;
   defaultAddress: CustomerFragment["defaultAddress"];
   onSucess?: () => void;
   children: (props: {
@@ -365,9 +368,9 @@ export function AddressForm({
         <Input
           aria-label={t("account.country")}
           autoComplete="country"
-          defaultValue={address?.territoryCode ?? ""}
-          id="territoryCode"
-          name="territoryCode"
+          defaultValue={address?.countryCode ?? ""}
+          id="countryCode"
+          name="countryCode"
           placeholder={t("account.country")}
           required
           type="text"

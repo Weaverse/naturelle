@@ -3,6 +3,7 @@ import { createRequestHandler, RouterContextProvider } from "react-router";
 import * as serverBuild from "virtual:react-router/server-build";
 import { cartHandlers, createNaturelleCartHandlers } from "~/.server/cart";
 import { createAppContext } from "~/.server/context";
+import { getCustomerAccountHandlers } from "~/.server/customer-account";
 import { getCanonicalLocaleRedirect } from "~/utils/locale";
 import { routeTemplates } from "~/utils/route-templates";
 
@@ -13,22 +14,31 @@ const handleRequest = createRequestHandler(serverBuild, process.env.NODE_ENV);
  */
 export default {
   async fetch(
-    request: Request,
+    rawRequest: Request,
     env: Env,
     executionContext: ExecutionContext,
   ): Promise<Response> {
     try {
+      const request = toPublicRequest(rawRequest);
       const appContext = await createAppContext(request, env, executionContext);
       const { storefront } = appContext;
       const requestContext = storefront.requestContext;
 
-      const customCartHandlers = createNaturelleCartHandlers();
+      const customCartHandlers = createNaturelleCartHandlers({
+        getCustomerAccessToken: appContext.customerAccount.getAccessToken,
+      });
+      const customerAccountHandlers = getCustomerAccountHandlers(env);
       const shopifyRoute = handleShopifyRoutes({
         request,
         requestContext,
+        sessionManager: appContext.session,
         storefrontClient: storefront,
         routeTemplates,
-        handlers: [customCartHandlers, cartHandlers],
+        handlers: [
+          customCartHandlers,
+          cartHandlers,
+          ...(customerAccountHandlers ? [customerAccountHandlers] : []),
+        ],
       });
       if (shopifyRoute) {
         const response = await shopifyRoute;
@@ -79,6 +89,18 @@ async function finalizeResponse(
 ) {
   await commitSession(response, appContext);
   appContext.storefront.requestContext.applyResponseHeaders(response.headers);
+}
+
+function toPublicRequest(request: Request): Request {
+  const url = new URL(request.url);
+  if (
+    url.protocol !== "http:" ||
+    request.headers.get("x-forwarded-proto") !== "https"
+  ) {
+    return request;
+  }
+  url.protocol = "https:";
+  return new Request(url, request);
 }
 
 async function commitSession(
