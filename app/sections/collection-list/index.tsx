@@ -58,9 +58,7 @@ export const schema = createSchema({
   type: "collection-list",
   title: "Collection list",
   limit: 1,
-  enabledOn: {
-    pages: ["COLLECTION_LIST"],
-  },
+  enabled: ({ page }) => page.type === "COLLECTION_LIST",
   settings: [
     {
       group: "Layout",

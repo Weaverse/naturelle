@@ -1,4 +1,3 @@
-import { ShopPayButton } from "@shopify/hydrogen/react";
 import { Money } from "~/components/money";
 import {
   type WeaverseComponentLoaderArgs,
@@ -18,6 +17,7 @@ import type {
 import { Link } from "~/components/link";
 import { AddToCartButton } from "~/components/product/add-to-cart-button";
 import { BackInStockForm } from "~/components/product/back-in-stock-form";
+import { ProductShopPayButton } from "~/components/product/product-shop-pay-button";
 import { SellingPlanPrice } from "~/components/product/selling-plan-price";
 import { SellingPlanSelector } from "~/components/product/selling-plan-selector";
 import { ProductDetail } from "~/components/product-form/product-detail";
@@ -247,17 +247,18 @@ let SingleProduct = ({
                 </div>
                 {selectedVariant?.availableForSale &&
                   !selectedSellingPlanId && (
-                    <div data-motion="fade-up" className="col-span-2">
-                      <ShopPayButton
-                        width="100%"
-                        variants={[
-                          {
-                            id: selectedVariant?.id,
-                            quantity,
-                          },
-                        ]}
-                      />
-                    </div>
+                    <ProductShopPayButton
+                      className="col-span-2"
+                      data-motion="fade-up"
+                      disabled={isLoading}
+                      width="100%"
+                      variants={[
+                        {
+                          id: selectedVariant?.id,
+                          quantity,
+                        },
+                      ]}
+                    />
                   )}
               </div>
               <BackInStockForm

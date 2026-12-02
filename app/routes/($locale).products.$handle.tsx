@@ -129,7 +129,7 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
 
 export type ProductLoaderType = typeof loader;
 
-export const meta: MetaFunction<typeof loader> = ({ data: loaderData }) => {
+export const meta: MetaFunction<typeof loader> = ({ loaderData }) => {
   return getSeoMeta(loaderData?.seo as SeoConfig);
 };
 

@@ -281,9 +281,7 @@ export const schema = createSchema({
   type: "contact-us",
   title: "Contact Us",
   limit: 1,
-  enabledOn: {
-    pages: ["INDEX", "PAGE"],
-  },
+  enabled: ({ page }) => ["INDEX", "PAGE"].includes(page.type),
   settings: [
     {
       group: "Image",

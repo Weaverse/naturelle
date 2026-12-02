@@ -126,9 +126,7 @@ export default CollectionBanner;
 export const schema = createSchema({
   type: "collection-banner",
   title: "Collection banner",
-  enabledOn: {
-    pages: ["COLLECTION"],
-  },
+  enabled: ({ page }) => page.type === "COLLECTION",
   settings: [
     {
       group: "Content",

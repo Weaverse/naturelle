@@ -79,16 +79,16 @@ function getShopifyScriptsConfig(
     myshopifyDomain: env.PUBLIC_STORE_DOMAIN,
   };
   const i18n: ShopifyScriptsI18n = {
-    country: storefront.i18n.country,
-    language: storefront.i18n.language,
-    pathPrefix: storefront.i18n.pathPrefix,
-    currency: storefront.i18n.currency,
+    country: storefront.locale.country,
+    language: storefront.locale.language,
+    pathPrefix: storefront.locale.pathPrefix,
+    currency: storefront.locale.currency,
   };
   return {
     shop,
     i18n,
     channel: storefrontId ? ("hydrogen" as const) : ("headless" as const),
-    shopifyAnalytics: storefrontId !== "",
+    shopifyAnalytics: true,
   };
 }
 

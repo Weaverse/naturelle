@@ -29,7 +29,7 @@ function resolveToFromType(
     FRONTPAGE: "frontpage",
     HTTP: "",
     PAGE: "pages",
-    CATALOG: "collections/all", // Products All
+    CATALOG: "products", // Products All
     PRODUCT: "products",
     SEARCH: "search",
     SHOP_POLICY: "policies",

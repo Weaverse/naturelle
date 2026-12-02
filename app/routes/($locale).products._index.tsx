@@ -59,8 +59,8 @@ export async function loader({
   });
 }
 
-export const meta: MetaFunction<typeof loader> = ({ data }) => {
-  return getSeoMeta(data?.seo as SeoConfig);
+export const meta: MetaFunction<typeof loader> = ({ loaderData }) => {
+  return getSeoMeta(loaderData?.seo as SeoConfig);
 };
 export default function AllProducts() {
   return <WeaverseContent />;

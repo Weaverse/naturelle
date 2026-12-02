@@ -11,6 +11,8 @@ import { ShopifyImage as Image } from "~/components/shopify-image";
 import {
   getCartMutationError,
   getCartMutationWarning,
+  getCartQuantityError,
+  getCartQuantityWarning,
 } from "~/utils/cart-error";
 import { cn } from "~/utils/cn";
 import { useVariantUrl } from "~/utils/variants";
@@ -228,6 +230,7 @@ function CartLineItem({
   line: CartLine;
   onClose?: () => void;
 }) {
+  const { t } = useTranslation();
   const { id, merchandise } = line;
   const lineItemUrl = useVariantUrl(
     merchandise.product.handle,
@@ -235,19 +238,21 @@ function CartLineItem({
   );
   const variantSummary = getVariantSummary(merchandise.selectedOptions);
 
-  const isLinePending = useCart((state) => state.pending.lines.has(id));
   const lineFeedback = useCart((state) => state.errors.lines.get(id));
-  const removalErrorMessage = getCartMutationError(lineFeedback);
-  const removalWarningMessage = getCartMutationWarning(lineFeedback);
+  const hasQuantityError = Boolean(getCartQuantityError(lineFeedback));
+  const hasQuantityWarning = Boolean(
+    getCartQuantityWarning(lineFeedback, t("cart.outOfPurchaseLimit")),
+  );
+  const removalErrorMessage = hasQuantityError
+    ? null
+    : getCartMutationError(lineFeedback);
+  const removalWarningMessage = hasQuantityWarning
+    ? null
+    : getCartMutationWarning(lineFeedback);
 
   if (layout === "page") {
     return (
-      <li
-        className={cn(
-          "grid grid-cols-[5rem_minmax(0,1fr)_auto] items-start gap-x-2 gap-y-3 border-border-subtle border-b py-4 last:border-b-0 md:grid-cols-[minmax(0,2fr)_0.8fr_1fr_0.8fr_32px] md:items-center md:gap-3 lg:grid-cols-[305px_repeat(3,minmax(0,1fr))_20px] lg:gap-2.5 lg:border-0 lg:px-0 lg:py-1 lg:pr-5",
-          isLinePending && "opacity-60",
-        )}
-      >
+      <li className="grid grid-cols-[5rem_minmax(0,1fr)_auto] items-start gap-x-2 gap-y-3 border-border-subtle border-b py-4 last:border-b-0 md:grid-cols-[minmax(0,2fr)_0.8fr_1fr_0.8fr_32px] md:items-center md:gap-3 lg:grid-cols-[305px_repeat(3,minmax(0,1fr))_20px] lg:gap-2.5 lg:border-0 lg:px-0 lg:py-1 lg:pr-5">
         <div className="contents md:flex md:min-w-0 md:items-center md:gap-4 lg:gap-2.5">
           {merchandise.image && (
             <Link
@@ -304,12 +309,7 @@ function CartLineItem({
   }
 
   return (
-    <li
-      className={cn(
-        "flex items-center gap-4 border-border-subtle border-b py-6",
-        isLinePending && "opacity-60",
-      )}
-    >
+    <li className="flex items-center gap-4 border-border-subtle border-b py-6">
       {merchandise.image && (
         <Link
           to={lineItemUrl}
@@ -436,8 +436,11 @@ function CartLineQuantity({
   const { id: lineId, quantity } = line;
   const { formProps, register } = useCartForm();
   const lineFeedback = useCart((state) => state.errors.lines.get(lineId));
-  const errorMessage = lineFeedback?.userErrors[0]?.message ?? null;
-  const warningMessage = lineFeedback?.warnings[0]?.message ?? null;
+  const errorMessage = getCartQuantityError(lineFeedback);
+  const warningMessage = getCartQuantityWarning(
+    lineFeedback,
+    t("cart.outOfPurchaseLimit"),
+  );
   const quantityMessage = errorMessage || warningMessage;
   const isOptimistic = lineId.startsWith("optimistic:");
 

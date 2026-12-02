@@ -70,7 +70,7 @@ export async function loader({ request, context, params }: LoaderFunctionArgs) {
       variables: {
         input: {
           discountCodes: [params.code],
-          buyerIdentity: { countryCode: context.storefront.i18n.country },
+          buyerIdentity: { countryCode: context.storefront.locale.country },
         },
       },
     });

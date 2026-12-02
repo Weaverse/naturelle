@@ -244,7 +244,7 @@ function formRedirect(
 async function updateCartCountry(
   request: Request,
   storefront: Storefront,
-  countryCode = storefront.i18n.country,
+  countryCode = storefront.locale.country,
   customerAccessToken?: string,
   cartId = getCartId(request),
 ) {

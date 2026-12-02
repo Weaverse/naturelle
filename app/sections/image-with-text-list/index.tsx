@@ -69,9 +69,7 @@ export default ImageWithTextList;
 export const schema = createSchema({
   type: "image-with-text-list",
   title: "Image with text list",
-  enabledOn: {
-    pages: ["PAGE"],
-  },
+  enabled: ({ page }) => page.type === "PAGE",
   childTypes: ["image-with-text"],
   presets: {
     children: [

@@ -57,8 +57,7 @@ export default {
             Location: new URL(localeRedirect, request.url).toString(),
           },
         });
-        await finalizeResponse(response, appContext);
-        return response;
+        return finalizeResponse(response, appContext);
       }
 
       const routerContext = Object.assign(
@@ -78,8 +77,7 @@ export default {
         }
       }
 
-      await finalizeResponse(response, appContext);
-      return response;
+      return finalizeResponse(response, appContext);
     } catch (error) {
       console.error(error);
       return new Response("An unexpected error occurred", { status: 500 });
@@ -91,8 +89,12 @@ async function finalizeResponse(
   response: Response,
   appContext: Awaited<ReturnType<typeof createAppContext>>,
 ) {
-  await commitSession(response, appContext);
-  appContext.storefront.requestContext.applyResponseHeaders(response.headers);
+  const mutableResponse = new Response(response.body, response);
+  await commitSession(mutableResponse, appContext);
+  appContext.storefront.requestContext.applyResponseHeaders(
+    mutableResponse.headers,
+  );
+  return mutableResponse;
 }
 
 function toPublicRequest(request: Request): Request {

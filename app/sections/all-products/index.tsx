@@ -70,9 +70,7 @@ export const schema = createSchema({
   type: "all-products",
   title: "All products",
   limit: 1,
-  enabledOn: {
-    pages: ["ALL_PRODUCTS"],
-  },
+  enabled: ({ page }) => page.type === "ALL_PRODUCTS",
   settings: [
     {
       group: "All products",

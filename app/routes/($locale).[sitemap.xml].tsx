@@ -31,16 +31,15 @@ export async function loader({
 
   invariant(data, "Sitemap data is missing");
 
-  return new Response(
-    shopSitemap({ data, baseUrl: new URL(request.url).origin }),
-    {
-      headers: {
-        "content-type": "application/xml",
-        // Cache for 24 hours
-        "cache-control": `max-age=${60 * 60 * 24}`,
-      },
+  const localeBaseUrl = `${new URL(request.url).origin}${storefront.locale.pathPrefix}`;
+
+  return new Response(shopSitemap({ data, baseUrl: localeBaseUrl }), {
+    headers: {
+      "content-type": "application/xml",
+      // Cache for 24 hours
+      "cache-control": `max-age=${60 * 60 * 24}`,
     },
-  );
+  });
 }
 
 function xmlEncode(string: string) {

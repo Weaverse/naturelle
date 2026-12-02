@@ -91,7 +91,7 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
   });
 }
 
-export const meta: MetaFunction<typeof loader> = ({ data: loaderData }) => {
+export const meta: MetaFunction<typeof loader> = ({ loaderData }) => {
   return getSeoMeta(loaderData?.seo as SeoConfig);
 };
 export default function Collection() {

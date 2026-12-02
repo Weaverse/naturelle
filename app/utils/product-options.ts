@@ -27,7 +27,7 @@ export type MappedProductOptions = Omit<
 
 const decodedVariantCache = new Map<string, Set<string>>();
 
-function decodeEncodedVariant(encoded: string) {
+export function decodeEncodedVariant(encoded: string) {
   if (!encoded) {
     return [];
   }
@@ -85,7 +85,8 @@ function decodeEncodedVariant(encoded: string) {
         combinations.push([...current]);
       }
     } else {
-      combinations.push([finalValueIndex]);
+      current[depth] = finalValueIndex;
+      combinations.push([...current]);
     }
   }
   return combinations;

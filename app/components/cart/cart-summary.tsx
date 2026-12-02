@@ -10,6 +10,7 @@ import { Button, buttonVariants } from "~/components/button";
 import { Input } from "~/components/input";
 import { Link } from "~/components/link";
 import { Money } from "~/components/money";
+import { trackCheckoutStarted } from "~/components/root/analytics";
 import { Skeleton } from "~/components/skeleton";
 import { CART_CODES_PATH, CART_GIFT_CARDS_PATH } from "~/utils/cart-code";
 import { cn } from "~/utils/cn";
@@ -92,6 +93,18 @@ function getCartDiscountSummary(cart: CartWithOptimistic) {
       currencyCode: cart.cost.subtotalAmount.currencyCode,
     },
   };
+}
+
+function handleCheckoutClick(
+  event: SyntheticEvent<HTMLAnchorElement>,
+  isCartUpdating: boolean,
+) {
+  if (isCartUpdating) {
+    event.preventDefault();
+    return;
+  }
+
+  trackCheckoutStarted();
 }
 
 function CartPageSummary({ cart }: { cart: CartWithOptimistic }) {
@@ -198,6 +211,8 @@ function CartPageSummary({ cart }: { cart: CartWithOptimistic }) {
           )}
           aria-disabled={isCartUpdating || undefined}
           aria-busy={isCartUpdating || undefined}
+          tabIndex={isCartUpdating ? -1 : undefined}
+          onClick={(event) => handleCheckoutClick(event, isCartUpdating)}
         >
           {t("cart.checkout")}
         </a>
@@ -266,6 +281,9 @@ function CartAsideSummary({ cart }: { cart: CartWithOptimistic }) {
               isCartUpdating && "pointer-events-none opacity-50",
             )}
             aria-disabled={isCartUpdating || undefined}
+            aria-busy={isCartUpdating || undefined}
+            tabIndex={isCartUpdating ? -1 : undefined}
+            onClick={(event) => handleCheckoutClick(event, isCartUpdating)}
           >
             {t("cart.checkout")}
           </a>

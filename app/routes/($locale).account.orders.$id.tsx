@@ -15,8 +15,8 @@ import { DEFAULT_LOCALE } from "~/utils/const";
 import { formatDate, formatNumber, prefixPathWithLocale } from "~/utils/locale";
 import type { OrderLineItemFullFragment } from "~/types/customer-account";
 
-export const meta: MetaFunction<typeof loader> = ({ data }) => {
-  return [{ title: `Order ${data?.order?.name}` }];
+export const meta: MetaFunction<typeof loader> = ({ loaderData }) => {
+  return [{ title: `Order ${loaderData?.order?.name}` }];
 };
 
 export async function loader({ params, context }: LoaderFunctionArgs) {

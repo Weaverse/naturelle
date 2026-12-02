@@ -24,9 +24,7 @@ export default ContactHighlights;
 export const schema = createSchema({
   type: "contact-highlights",
   title: "Contact highlights",
-  enabledOn: {
-    pages: ["PAGE"],
-  },
+  enabled: ({ page }) => page.type === "PAGE",
   childTypes: ["heading", "contact-highlights--content"],
   presets: {
     children: [

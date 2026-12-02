@@ -19,8 +19,8 @@ export type PredictiveSearchResponse = {
 
 export type UseSearchReturn = NormalizedPredictiveSearch & {
   isLoading: boolean;
-  searchInputRef: React.MutableRefObject<HTMLInputElement | null>;
-  searchTerm: React.MutableRefObject<string>;
+  searchInputRef: React.RefObject<HTMLInputElement | null>;
+  searchTerm: React.RefObject<string>;
 };
 
 type PredicticeSearchResultItemImage =
@@ -75,7 +75,7 @@ export type SearchResultItemProps = Pick<
 type ChildrenRenderProps = {
   fetchResults: (event: React.ChangeEvent<HTMLInputElement>) => void;
   fetcher: ReturnType<typeof useFetcher<PredictiveSearchResponse>>;
-  inputRef: React.MutableRefObject<HTMLInputElement | null>;
+  inputRef: React.RefObject<HTMLInputElement | null>;
 };
 
 export type SearchFromProps = {

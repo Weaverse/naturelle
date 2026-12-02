@@ -54,9 +54,7 @@ export const schema = createSchema({
   type: "product-details",
   title: "Product details",
   limit: 1,
-  enabledOn: {
-    pages: ["PRODUCT"],
-  },
+  enabled: ({ page }) => page.type === "PRODUCT",
   settings: [
     {
       group: "Theme",

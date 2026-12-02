@@ -1,4 +1,3 @@
-import { ShopPayButton } from "@shopify/hydrogen/react";
 import { Money } from "~/components/money";
 import { RichText } from "~/components/rich-text";
 import {
@@ -14,6 +13,7 @@ import { Modal } from "~/components/modal";
 import { AddToCartButton } from "~/components/product/add-to-cart-button";
 import { BackInStockForm } from "~/components/product/back-in-stock-form";
 import { LowStockIndicator } from "~/components/product/low-stock-indicator";
+import { ProductShopPayButton } from "~/components/product/product-shop-pay-button";
 import { SellingPlanPrice } from "~/components/product/selling-plan-price";
 import { SellingPlanSelector } from "~/components/product/selling-plan-selector";
 import {
@@ -222,8 +222,9 @@ export function QuickView({
               </div>
 
               {selectedVariant.availableForSale && !selectedSellingPlanId && (
-                <ShopPayButton
+                <ProductShopPayButton
                   key={selectedVariant.id}
+                  disabled={isLoading}
                   width="100%"
                   variants={[{ id: selectedVariant.id, quantity }]}
                 />

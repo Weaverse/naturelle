@@ -16,6 +16,13 @@ function getDataLayer() {
   return target.dataLayer;
 }
 
+export function trackCheckoutStarted() {
+  if (!canLoadGtm()) {
+    return;
+  }
+  getDataLayer().push({ event: "checkout_started" });
+}
+
 function addGtmDestination() {
   const bus = window.Shopify?.analytics;
   if (gtmDestinationAdded || !bus) {

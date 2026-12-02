@@ -24,7 +24,7 @@ type SelectedPolicies = keyof Pick<
   | "subscriptionPolicy"
 >;
 
-export const meta: MetaFunction<typeof loader> = ({ data: loaderData }) => {
+export const meta: MetaFunction<typeof loader> = ({ loaderData }) => {
   return [{ title: `Hydrogen | ${loaderData?.policy.title ?? ""}` }];
 };
 

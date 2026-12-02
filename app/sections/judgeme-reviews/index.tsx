@@ -39,9 +39,7 @@ export const schema = createSchema({
   type: "judgeme-reviews",
   title: "Judgeme Reviews",
   limit: 1,
-  enabledOn: {
-    pages: ["PRODUCT"],
-  },
+  enabled: ({ page }) => page.type === "PRODUCT",
   settings: [
     {
       group: "Layout",

@@ -160,9 +160,7 @@ export const schema = createSchema({
   type: "collection-filters",
   title: "Collection filters",
   limit: 1,
-  enabledOn: {
-    pages: ["COLLECTION"],
-  },
+  enabled: ({ page }) => page.type === "COLLECTION",
   settings: [
     {
       group: "Collection filters",

@@ -44,9 +44,7 @@ export default ImageWithText;
 export const schema = createSchema({
   type: "image-with-text",
   title: "Image with text",
-  enabledOn: {
-    groups: ["body"],
-  },
+  enabled: ({ group }) => group === "body",
   settings: [
     {
       group: "Layout",

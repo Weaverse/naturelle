@@ -44,6 +44,7 @@ import { loadCriticalData, loadDeferredData } from "./utils/root.server";
 import { useNonce } from "./utils/csp";
 
 export type RootLoader = typeof loader;
+export type RootLoaderData = Awaited<ReturnType<typeof loader>>;
 
 export const shouldRevalidate = skipRevalidationForCartActions;
 
@@ -66,7 +67,7 @@ export function links() {
  */
 export const useRootLoaderData = () => {
   const [root] = useMatches();
-  return root?.data as Awaited<ReturnType<typeof loader>>;
+  return root?.loaderData as RootLoaderData;
 };
 
 export async function loader(args: LoaderFunctionArgs) {
@@ -82,8 +83,8 @@ export async function loader(args: LoaderFunctionArgs) {
   };
 }
 
-export const meta = ({ data }: MetaArgs<typeof loader>) => {
-  return getSeoMeta(data?.seo as SeoConfig);
+export const meta = ({ loaderData }: MetaArgs<typeof loader>) => {
+  return getSeoMeta(loaderData?.seo as SeoConfig);
 };
 
 export const Layout = withWeaverse(function RootLayout({
