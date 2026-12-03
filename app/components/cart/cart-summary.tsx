@@ -11,7 +11,6 @@ import { Input } from "~/components/input";
 import { Link } from "~/components/link";
 import { Money } from "~/components/money";
 import { trackCheckoutStarted } from "~/components/root/analytics";
-import { Skeleton } from "~/components/skeleton";
 import { CART_CODES_PATH, CART_GIFT_CARDS_PATH } from "~/utils/cart-code";
 import { cn } from "~/utils/cn";
 import {
@@ -116,6 +115,9 @@ function CartPageSummary({ cart }: { cart: CartWithOptimistic }) {
   const { cost, discountCodes, checkoutUrl, appliedGiftCards, note } = cart;
   const { discountAmount, subtotalBeforeDiscounts, discountMoney } =
     getCartDiscountSummary(cart);
+  const hasApplicableDiscountCode = discountCodes.some(
+    (discount) => discount.applicable,
+  );
 
   return (
     <section
@@ -129,11 +131,10 @@ function CartPageSummary({ cart }: { cart: CartWithOptimistic }) {
         <span className="font-body text-base leading-[160%] font-semibold tracking-[-0.16px] text-text">
           {t("cart.subtotal")}
         </span>
-        {isCartUpdating ? (
-          <Skeleton className="h-4 w-20 rounded" />
-        ) : (
-          <Money data={subtotalBeforeDiscounts} />
-        )}
+        <Money
+          data={subtotalBeforeDiscounts}
+          className={cn("transition-opacity", isCartUpdating && "opacity-50")}
+        />
       </div>
 
       <PageCartCodeForm
@@ -153,12 +154,19 @@ function CartPageSummary({ cart }: { cart: CartWithOptimistic }) {
         appliedGiftCards={appliedGiftCards}
         discountCodes={discountCodes}
       />
-      <div className="flex items-center justify-between gap-4 font-body text-base leading-none font-normal tracking-[-0.16px] text-text">
+      <div
+        className={cn(
+          "flex items-center justify-between gap-4 font-body text-base leading-none font-normal tracking-[-0.16px] text-text transition-opacity",
+          isCartUpdating && "opacity-50",
+        )}
+      >
         <span>{t("cart.discount")}</span>
-        {isCartUpdating ? (
-          <Skeleton className="h-4 w-20 rounded" />
-        ) : discountAmount > 0 ? (
+        {discountAmount > 0 ? (
           <Money data={discountMoney} />
+        ) : hasApplicableDiscountCode ? (
+          <span className="text-text-subtle">
+            {t("cart.discountAppliedAtCheckout")}
+          </span>
         ) : (
           <span className="text-text-subtle">
             {t("cart.noDiscountApplied")}
@@ -174,14 +182,13 @@ function CartPageSummary({ cart }: { cart: CartWithOptimistic }) {
         <span className="font-heading text-[26px] leading-[110%] font-normal text-text">
           {t("cart.total")}
         </span>
-        {isCartUpdating ? (
-          <Skeleton className="h-6 w-24 rounded" />
-        ) : (
-          <Money
-            data={cost.totalAmount}
-            className="font-heading text-[31px] leading-[110%] font-normal text-text"
-          />
-        )}
+        <Money
+          data={cost.totalAmount}
+          className={cn(
+            "font-heading text-[31px] leading-[110%] font-normal text-text transition-opacity",
+            isCartUpdating && "opacity-50",
+          )}
+        />
       </div>
       <p className="font-body text-sm leading-none font-normal tracking-[-0.14px] text-text-subtle">
         {t("cart.shippingTaxesCheckout")}
@@ -249,13 +256,14 @@ function CartAsideSummary({ cart }: { cart: CartWithOptimistic }) {
       />
       <div className="flex items-center justify-between font-body text-base leading-[160%] tracking-[-0.16px] text-text">
         <span className="font-semibold">{t("cart.total")}</span>
-        {isCartUpdating ? (
-          <Skeleton className="h-4 w-20 rounded" />
-        ) : (
-          <span className="font-semibold">
-            {cost.totalAmount.amount ? <Money data={cost.totalAmount} /> : "-"}
-          </span>
-        )}
+        <span
+          className={cn(
+            "font-semibold transition-opacity",
+            isCartUpdating && "opacity-50",
+          )}
+        >
+          {cost.totalAmount.amount ? <Money data={cost.totalAmount} /> : "-"}
+        </span>
       </div>
       <p className="font-body text-sm leading-[160%] font-normal tracking-[-0.14px] text-text-subtle">
         {t("cart.shippingTaxesCheckout")}

@@ -87,10 +87,10 @@ function CartDetails({
 
         <div
           className={cn(
-            "grid w-full shrink-0 grid-cols-1 items-center gap-y-4 [grid-template-areas:'summary'_'secure'] lg:ml-auto lg:w-auto",
+            "grid w-full shrink-0 grid-cols-1 items-center gap-y-4 [grid-template-areas:'summary'_'secure'] lg:ml-auto lg:w-90",
             hasPaymentMethods
               ? "md:grid-cols-2 md:[grid-template-areas:'payments_summary'_'._secure'] lg:grid-cols-1 lg:[grid-template-areas:'summary'_'payments'_'secure']"
-              : "md:ml-auto md:w-1/2 lg:w-auto",
+              : "md:ml-auto md:w-1/2",
           )}
         >
           {hasPaymentMethods && (
