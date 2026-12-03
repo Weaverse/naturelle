@@ -3,6 +3,7 @@ import type { LoaderFunctionArgs } from "react-router";
 import type { SitemapsQuery } from "storefront-api.generated";
 import invariant from "tiny-invariant";
 import { CACHE_LONG } from "~/utils/cache";
+import { ensureSupportedLocale } from "~/utils/locale";
 import { unwrapStorefront } from "~/utils/storefront";
 
 const MAX_URLS = 250; // the google limit is 50K, however, SF API only allow querying for 250 resources each time
@@ -18,10 +19,9 @@ interface ProductEntry {
   };
 }
 
-export async function loader({
-  request,
-  context: { storefront },
-}: LoaderFunctionArgs) {
+export async function loader({ request, context }: LoaderFunctionArgs) {
+  ensureSupportedLocale(request, context);
+  const { storefront } = context;
   const data = unwrapStorefront<SitemapsQuery>(
     await storefront.graphql(SITEMAP_QUERY, {
       variables: { urlLimits: MAX_URLS },

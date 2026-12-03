@@ -259,9 +259,11 @@ export function DiscountDialog({ layout = "aside" }: { layout?: CartLayout }) {
 export function GiftCardDialog({
   appliedGiftCards: _appliedGiftCards,
   layout = "aside",
+  onPendingChange,
 }: {
   appliedGiftCards: CartData["appliedGiftCards"];
   layout?: CartLayout;
+  onPendingChange?: (pending: boolean) => void;
 }) {
   const { t } = useTranslation();
   const { refresh } = useCartActions();
@@ -278,14 +280,19 @@ export function GiftCardDialog({
       return;
     }
     setStatus("loading");
-    const errors = await postGiftCards({
-      intent: "add",
-      giftCardCodes: [giftCardCode],
-    });
-    if (errors.length === 0) {
-      refresh();
+    onPendingChange?.(true);
+    try {
+      const errors = await postGiftCards({
+        intent: "add",
+        giftCardCodes: [giftCardCode],
+      });
+      if (errors.length === 0) {
+        refresh();
+      }
+      setStatus(errors.length === 0 ? "success" : "error");
+    } finally {
+      onPendingChange?.(false);
     }
-    setStatus(errors.length === 0 ? "success" : "error");
   }
 
   return (

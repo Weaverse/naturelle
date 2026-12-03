@@ -37,13 +37,14 @@ export function createRequestStorefront({
   env,
   cache,
   waitUntil,
+  locale = getRequestI18n(request),
 }: {
   request: Request;
   env: Env;
   cache: CacheInstance;
   waitUntil: ExecutionContext["waitUntil"];
+  locale?: I18nLocale;
 }): Storefront {
-  const locale = getRequestI18n(request);
   const buyerIp = getBuyerIp(request.headers);
   const config = {
     storeDomain: env.PUBLIC_STORE_DOMAIN,

@@ -1,16 +1,21 @@
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
 import test from "node:test";
 import { DEFAULT_LOCALE } from "../app/utils/const.ts";
 import {
   formatCurrency,
   formatDate,
   formatNumber,
+  ensureSupportedLocale,
   getCanonicalLocaleRedirect,
   getLocaleSegment,
   includeDefaultLocale,
   intlLocale,
+  isReactRouterDataPath,
+  isSupportedLocalePath,
   localeCode,
   prefixPathWithLocale,
+  shouldResolveStoreLocalization,
   storefrontLanguageCode,
   stripLocalePrefix,
   switchLocalePath,
@@ -73,6 +78,74 @@ test("switching locale preserves path, query, and hash", () => {
 test("keeps every live locale while placing the default first", () => {
   assert.deepEqual(includeDefaultLocale([frFR], enUS), [enUS, frFR]);
   assert.deepEqual(includeDefaultLocale([frFR, enUS], enUS), [enUS, frFR]);
+});
+
+test("rejects unsupported locale-shaped path prefixes", () => {
+  assert.equal(isSupportedLocalePath("/en-us/products", [enUS, frFR]), true);
+  assert.equal(isSupportedLocalePath("/fr-fr/sitemap.xml", [enUS, frFR]), true);
+  assert.equal(isSupportedLocalePath("/en-xx/products", [enUS, frFR]), false);
+  assert.equal(isSupportedLocalePath("/products", [enUS, frFR]), true);
+});
+
+test("recognizes React Router data request paths", () => {
+  assert.equal(isReactRouterDataPath("/en-xx/products.data"), true);
+  assert.equal(isReactRouterDataPath("/en-xx/PRODUCTS.DATA"), true);
+  assert.equal(isReactRouterDataPath("/en-xx/products"), false);
+  assert.equal(isReactRouterDataPath("/products.data/extra"), false);
+});
+
+test("guards resource routes against unsupported locale prefixes", () => {
+  const context = {
+    localization: { availableLocales: [enUS, frFR] },
+  };
+  assert.doesNotThrow(() =>
+    ensureSupportedLocale(
+      new Request("https://example.com/fr-fr/api/collections"),
+      context,
+    ),
+  );
+  assert.throws(
+    () =>
+      ensureSupportedLocale(
+        new Request("https://example.com/en-xx/api/collections"),
+        context,
+      ),
+    (error) => error instanceof Response && error.status === 404,
+  );
+});
+
+test("guards every locale-prefixed resource route", () => {
+  const routesDirectory = new URL("../app/routes/", import.meta.url);
+  const resourceRoutes = readdirSync(routesDirectory)
+    .filter((name) => name.startsWith("($locale)") && /\.tsx?$/.test(name))
+    .filter((name) => {
+      const source = readFileSync(new URL(name, routesDirectory), "utf8");
+      return !/export\s+default\b/.test(source);
+    });
+
+  assert.ok(resourceRoutes.length > 0);
+  for (const name of resourceRoutes) {
+    const source = readFileSync(new URL(name, routesDirectory), "utf8");
+    assert.match(
+      source,
+      /ensureSupportedLocale\(request, context\)/,
+      `${name} must guard its loader or action`,
+    );
+  }
+});
+
+test("resolves Markets metadata for locale-prefixed mutations", () => {
+  assert.equal(
+    shouldResolveStoreLocalization("POST", "/fr-ca/api/klaviyo"),
+    true,
+  );
+  assert.equal(
+    shouldResolveStoreLocalization("DELETE", "/fr-ca/api/cart"),
+    true,
+  );
+  assert.equal(shouldResolveStoreLocalization("POST", "/api/cart"), false);
+  assert.equal(shouldResolveStoreLocalization("POST", "/contact"), false);
+  assert.equal(shouldResolveStoreLocalization("GET", "/en-us/products"), true);
 });
 
 test("canonical redirect adds the live default locale prefix", () => {

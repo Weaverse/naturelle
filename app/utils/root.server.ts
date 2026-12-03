@@ -9,7 +9,6 @@ import invariant from "tiny-invariant";
 import { seoPayload } from "~/.server/seo";
 import { POLICIES_QUERY } from "~/routes/($locale).policies._index";
 import { CACHE_LONG } from "~/utils/cache";
-import { getLocaleSegment, localeCode } from "~/utils/locale";
 import { parseMenu } from "~/utils/menu";
 import { unwrapStorefront } from "~/utils/storefront";
 
@@ -21,16 +20,6 @@ export async function loadCriticalData({
   request,
   context,
 }: LoaderFunctionArgs) {
-  const requestedLocale = getLocaleSegment(new URL(request.url).pathname);
-  if (
-    requestedLocale &&
-    !context.localization.availableLocales.some(
-      (locale) => localeCode(locale) === requestedLocale,
-    )
-  ) {
-    throw new Response("Unsupported locale", { status: 404 });
-  }
-
   const [layout, swatchesConfigs, weaverseTheme] = await Promise.all([
     getLayoutData(context),
     getSwatchesConfigs(context),

@@ -10,9 +10,9 @@ import { DEFAULT_LOCALE } from "~/utils/const";
 import {
   getLocaleSegment,
   includeDefaultLocale,
-  isLocaleAgnosticPath,
   localeCode,
   localePathPrefix,
+  shouldResolveStoreLocalization,
   storefrontLanguageCode,
 } from "~/utils/locale";
 
@@ -104,18 +104,17 @@ export async function loadStoreLocalization(
 
 export function shouldLoadStoreLocalization(request: Request) {
   const url = new URL(request.url);
-  return (
-    (request.method === "GET" || request.method === "HEAD") &&
-    !isLocaleAgnosticPath(url.pathname)
-  );
+  return shouldResolveStoreLocalization(request.method, url.pathname);
 }
 
-export function getFallbackLocalization(request: Request): StoreLocalization {
-  const selectedLocale = getRequestI18n(request);
+export function getFallbackLocalization(_request: Request): StoreLocalization {
+  // Fail closed when Markets metadata is unavailable. An arbitrary
+  // language-country URL must never become a trusted Storefront API locale.
+  // Keep the request parameter for callers that use this fallback uniformly.
   return {
-    availableLocales: includeDefaultLocale([selectedLocale], DEFAULT_LOCALE),
+    availableLocales: [DEFAULT_LOCALE],
     defaultLocale: DEFAULT_LOCALE,
-    selectedLocale,
+    selectedLocale: DEFAULT_LOCALE,
   };
 }
 

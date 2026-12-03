@@ -8,6 +8,7 @@ import {
   createCustomerSession,
 } from "@shopify/hydrogen/customer-account";
 import { redirectDocument } from "react-router";
+import { cartHandlers, createAuthenticatedCartHandlers } from "~/.server/cart";
 import type { AppSession } from "~/.server/session";
 import type { Storefront } from "~/.server/storefront";
 import type { StoreLocalization } from "~/types/type-locale";
@@ -29,6 +30,7 @@ let cached:
   | {
       key: string;
       session: CustomerSession;
+      cartHandlers: ReturnType<typeof createAuthenticatedCartHandlers>;
       handlers: ReturnType<typeof createCustomerAccountServerHandlers>;
     }
   | undefined;
@@ -43,11 +45,14 @@ function getCustomerSession(env: CustomerAccountEnv) {
       shopId: env.SHOP_ID,
       customerAccountApiClientId: env.PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID,
     });
+    const authenticatedCartHandlers = createAuthenticatedCartHandlers(session);
     cached = {
       key,
       session,
+      cartHandlers: authenticatedCartHandlers,
       handlers: createCustomerAccountServerHandlers({
         customerSession: session,
+        cartServerHandlers: authenticatedCartHandlers,
         defaultPostLoginRedirectPathname: "/account",
       }),
     };
@@ -64,6 +69,10 @@ export function hasCustomerAccounts(env: CustomerAccountEnv) {
 
 export function getCustomerAccountHandlers(env: CustomerAccountEnv) {
   return getCustomerSession(env)?.handlers;
+}
+
+export function getCartHandlers(env: CustomerAccountEnv) {
+  return getCustomerSession(env)?.cartHandlers ?? cartHandlers;
 }
 
 type GraphqlOptions<Doc extends AnyCustomerAccountDocument> = Omit<

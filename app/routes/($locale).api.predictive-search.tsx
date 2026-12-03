@@ -13,6 +13,7 @@ import type {
 import { PRODUCT_CARD_FRAGMENT } from "~/graphql/fragments";
 import { NO_PREDICTIVE_SEARCH_RESULTS } from "~/hooks/use-predictive-search";
 import { CACHE_SHORT } from "~/utils/cache";
+import { ensureSupportedLocale } from "~/utils/locale";
 import { unwrapStorefront } from "~/utils/storefront";
 import {
   type NormalizedPredictiveSearch,
@@ -45,6 +46,7 @@ const DEFAULT_SEARCH_TYPES: PredictiveSearchTypes[] = [
  * requested by the SearchForm component
  */
 export async function action({ request, params, context }: LoaderFunctionArgs) {
+  ensureSupportedLocale(request, context);
   if (request.method !== "POST") {
     throw new Error("Invalid request method");
   }

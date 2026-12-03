@@ -4,7 +4,7 @@ import {
   useThemeSettings,
   useTranslation,
 } from "@weaverse/hydrogen/react-router";
-import { type SyntheticEvent, useState } from "react";
+import { type SyntheticEvent, useCallback, useState } from "react";
 import { useLocation } from "react-router";
 import { Button, buttonVariants } from "~/components/button";
 import { Input } from "~/components/input";
@@ -31,10 +31,24 @@ export function CartSummary({
   cart: CartWithOptimistic;
   layout: CartLayout;
 }) {
+  const [customActionCount, setCustomActionCount] = useState(0);
+  const handleCustomActionPending = useCallback((pending: boolean) => {
+    setCustomActionCount((count) => Math.max(0, count + (pending ? 1 : -1)));
+  }, []);
+  const customActionPending = customActionCount > 0;
+
   return layout === "page" ? (
-    <CartPageSummary cart={cart} />
+    <CartPageSummary
+      cart={cart}
+      customActionPending={customActionPending}
+      onCustomActionPending={handleCustomActionPending}
+    />
   ) : (
-    <CartAsideSummary cart={cart} />
+    <CartAsideSummary
+      cart={cart}
+      customActionPending={customActionPending}
+      onCustomActionPending={handleCustomActionPending}
+    />
   );
 }
 
@@ -106,12 +120,21 @@ function handleCheckoutClick(
   trackCheckoutStarted();
 }
 
-function CartPageSummary({ cart }: { cart: CartWithOptimistic }) {
+function CartPageSummary({
+  cart,
+  customActionPending,
+  onCustomActionPending,
+}: {
+  cart: CartWithOptimistic;
+  customActionPending: boolean;
+  onCustomActionPending: (pending: boolean) => void;
+}) {
   const { t } = useTranslation();
   const settings = useCartActionSettings();
-  const isCartUpdating = useCart(
+  const isStoreUpdating = useCart(
     (state) => state.pending.cost === true || state.revalidating === true,
   );
+  const isCartUpdating = isStoreUpdating || customActionPending;
   const { cost, discountCodes, checkoutUrl, appliedGiftCards, note } = cart;
   const { discountAmount, subtotalBeforeDiscounts, discountMoney } =
     getCartDiscountSummary(cart);
@@ -148,11 +171,13 @@ function CartPageSummary({ cart }: { cart: CartWithOptimistic }) {
         }
         allowDiscountCode={Boolean(settings.enableDiscountCode)}
         allowGiftCard={Boolean(settings.enableGiftCard)}
+        onPendingChange={onCustomActionPending}
       />
       <AppliedCartCodes
         className="justify-end gap-3"
         appliedGiftCards={appliedGiftCards}
         discountCodes={discountCodes}
+        onPendingChange={onCustomActionPending}
       />
       <div
         className={cn(
@@ -232,13 +257,22 @@ function CartPageSummary({ cart }: { cart: CartWithOptimistic }) {
   );
 }
 
-function CartAsideSummary({ cart }: { cart: CartWithOptimistic }) {
+function CartAsideSummary({
+  cart,
+  customActionPending,
+  onCustomActionPending,
+}: {
+  cart: CartWithOptimistic;
+  customActionPending: boolean;
+  onCustomActionPending: (pending: boolean) => void;
+}) {
   const { t } = useTranslation();
   const closeCart = useCartStore((state) => state.close);
   const settings = useCartActionSettings();
-  const isCartUpdating = useCart(
+  const isStoreUpdating = useCart(
     (state) => state.pending.cost === true || state.revalidating === true,
   );
+  const isCartUpdating = isStoreUpdating || customActionPending;
   const { cost, discountCodes, checkoutUrl, appliedGiftCards } = cart;
 
   return (
@@ -253,6 +287,7 @@ function CartAsideSummary({ cart }: { cart: CartWithOptimistic }) {
         className="justify-end gap-3"
         appliedGiftCards={appliedGiftCards}
         discountCodes={discountCodes}
+        onPendingChange={onCustomActionPending}
       />
       <div className="flex items-center justify-between font-body text-base leading-[160%] tracking-[-0.16px] text-text">
         <span className="font-semibold">{t("cart.total")}</span>
@@ -268,7 +303,12 @@ function CartAsideSummary({ cart }: { cart: CartWithOptimistic }) {
       <p className="font-body text-sm leading-[160%] font-normal tracking-[-0.14px] text-text-subtle">
         {t("cart.shippingTaxesCheckout")}
       </p>
-      <CartActionLinks cart={cart} layout="aside" settings={settings} />
+      <CartActionLinks
+        cart={cart}
+        layout="aside"
+        settings={settings}
+        onPendingChange={onCustomActionPending}
+      />
       {checkoutUrl ? (
         <div className="flex w-full gap-2.5">
           <Link
@@ -305,10 +345,12 @@ function CartActionLinks({
   cart,
   layout,
   settings,
+  onPendingChange,
 }: {
   cart: CartWithOptimistic;
   layout: CartLayout;
   settings: ReturnType<typeof useCartActionSettings>;
+  onPendingChange: (pending: boolean) => void;
 }) {
   const { t } = useTranslation();
   const { enableCartNote, enableDiscountCode, enableGiftCard } = settings;
@@ -354,6 +396,7 @@ function CartActionLinks({
           <GiftCardDialog
             appliedGiftCards={cart.appliedGiftCards}
             layout={layout}
+            onPendingChange={onPendingChange}
           />
         </Dialog.Root>
       ) : null}
@@ -366,11 +409,13 @@ function PageCartCodeForm({
   label,
   allowDiscountCode,
   allowGiftCard,
+  onPendingChange,
 }: {
   enabled?: boolean;
   label?: string;
   allowDiscountCode: boolean;
   allowGiftCard: boolean;
+  onPendingChange: (pending: boolean) => void;
 }) {
   const { t } = useTranslation();
   const { refresh } = useCartActions();
@@ -392,6 +437,7 @@ function PageCartCodeForm({
     }
 
     setStatus("loading");
+    onPendingChange(true);
     try {
       const response = await fetch(CART_CODES_PATH, {
         method: "POST",
@@ -416,6 +462,8 @@ function PageCartCodeForm({
       );
     } catch {
       setStatus("error");
+    } finally {
+      onPendingChange(false);
     }
   }
 
@@ -481,10 +529,12 @@ function AppliedCartCodes({
   className,
   appliedGiftCards,
   discountCodes,
+  onPendingChange,
 }: {
   className?: string;
   appliedGiftCards: CartWithOptimistic["appliedGiftCards"];
   discountCodes: CartWithOptimistic["discountCodes"];
+  onPendingChange: (pending: boolean) => void;
 }) {
   const giftCards = appliedGiftCards ?? [];
   const applicableCodes = (discountCodes ?? []).filter(
@@ -497,7 +547,11 @@ function AppliedCartCodes({
   return (
     <div className={cn("flex flex-wrap gap-2", className)}>
       {giftCards.map((giftCard) => (
-        <GiftCardChip key={giftCard.id} giftCard={giftCard} />
+        <GiftCardChip
+          key={giftCard.id}
+          giftCard={giftCard}
+          onPendingChange={onPendingChange}
+        />
       ))}
       {applicableCodes.map((discount) => (
         <DiscountCodeChip key={discount.code} code={discount.code} />
@@ -534,8 +588,10 @@ function DiscountCodeChip({ code }: { code: string }) {
 
 function GiftCardChip({
   giftCard,
+  onPendingChange,
 }: {
   giftCard: CartWithOptimistic["appliedGiftCards"][number];
+  onPendingChange: (pending: boolean) => void;
 }) {
   const { t } = useTranslation();
   const { refresh } = useCartActions();
@@ -545,14 +601,18 @@ function GiftCardChip({
   async function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
     setRemoving(true);
-    const errors = await postGiftCards({
-      intent: "remove",
-      appliedGiftCardIds: [giftCard.id],
-    });
-    if (errors.length === 0) {
-      refresh();
-    } else {
+    onPendingChange(true);
+    try {
+      const errors = await postGiftCards({
+        intent: "remove",
+        appliedGiftCardIds: [giftCard.id],
+      });
+      if (errors.length === 0) {
+        refresh();
+      }
+    } finally {
       setRemoving(false);
+      onPendingChange(false);
     }
   }
 

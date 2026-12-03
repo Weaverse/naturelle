@@ -7,9 +7,11 @@ import {
   readKlaviyoErrorPayload,
   subscribeKlaviyoProfile,
 } from "~/utils/klaviyo.server";
+import { ensureSupportedLocale } from "~/utils/locale";
 import { isSameOriginPost } from "~/utils/request-security.server";
 
 export async function action({ request, context }: ActionFunctionArgs) {
+  ensureSupportedLocale(request, context);
   if (request.method.toUpperCase() !== "POST") {
     return data(
       { ok: false, error: KLAVIYO_GENERIC_ERROR },

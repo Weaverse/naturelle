@@ -26,6 +26,19 @@ export function isLocaleAgnosticPath(pathname: string) {
   );
 }
 
+export function shouldResolveStoreLocalization(
+  method: string,
+  pathname: string,
+) {
+  const normalizedMethod = method.toUpperCase();
+  return (
+    !isLocaleAgnosticPath(pathname) &&
+    (normalizedMethod === "GET" ||
+      normalizedMethod === "HEAD" ||
+      getLocaleSegment(pathname) !== null)
+  );
+}
+
 export function localeCode(locale: Pick<I18nLocale, "language" | "country">) {
   return `${routeLanguageCode(locale.language)}-${locale.country.toLowerCase()}`;
 }
@@ -74,6 +87,37 @@ export function getLocaleSegment(pathname: string) {
     "",
   );
   return LOCALE_SEGMENT.test(segment) ? segment.toLowerCase() : null;
+}
+
+export function isReactRouterDataPath(pathname: string) {
+  return /\.data$/i.test(pathname);
+}
+
+export function isSupportedLocalePath(
+  pathname: string,
+  locales: readonly Pick<I18nLocale, "language" | "country">[],
+) {
+  const requestedLocale = getLocaleSegment(pathname);
+  return (
+    !requestedLocale ||
+    locales.some((locale) => localeCode(locale) === requestedLocale)
+  );
+}
+
+export function ensureSupportedLocale(
+  request: Request,
+  context: {
+    localization: Pick<StoreLocalization, "availableLocales">;
+  },
+) {
+  if (
+    !isSupportedLocalePath(
+      new URL(request.url).pathname,
+      context.localization.availableLocales,
+    )
+  ) {
+    throw new Response(null, { status: 404 });
+  }
 }
 
 export function stripLocalePrefix(pathname: string) {
@@ -194,7 +238,10 @@ export function getCanonicalLocaleRedirect(
   }
 
   const url = new URL(request.url);
-  if (url.pathname.endsWith(".data") || isLocaleAgnosticPath(url.pathname)) {
+  if (
+    isReactRouterDataPath(url.pathname) ||
+    isLocaleAgnosticPath(url.pathname)
+  ) {
     return null;
   }
 

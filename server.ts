@@ -1,10 +1,18 @@
 import { handleShopifyRedirects, handleShopifyRoutes } from "@shopify/hydrogen";
 import { createRequestHandler, RouterContextProvider } from "react-router";
 import * as serverBuild from "virtual:react-router/server-build";
-import { cartHandlers, createNaturelleCartHandlers } from "~/.server/cart";
+import { createNaturelleCartHandlers } from "~/.server/cart";
 import { createAppContext } from "~/.server/context";
-import { getCustomerAccountHandlers } from "~/.server/customer-account";
-import { getCanonicalLocaleRedirect } from "~/utils/locale";
+import {
+  getCartHandlers,
+  getCustomerAccountHandlers,
+} from "~/.server/customer-account";
+import { applyResponseRequestContextHeaders } from "~/.server/request-context";
+import {
+  getCanonicalLocaleRedirect,
+  isReactRouterDataPath,
+  isSupportedLocalePath,
+} from "~/utils/locale";
 import { routeTemplates } from "~/utils/route-templates";
 
 const handleRequest = createRequestHandler(serverBuild, process.env.NODE_ENV);
@@ -24,26 +32,50 @@ export default {
       const { storefront } = appContext;
       const requestContext = storefront.requestContext;
 
+      const url = new URL(request.url);
+      const isUnsupportedLocale = !isSupportedLocalePath(
+        url.pathname,
+        appContext.localization.availableLocales,
+      );
+
+      // Let React Router render themed document 404s. Data requests are
+      // rejected here because `_routes` can target a child loader directly and
+      // skip the locale layout loader. Mutations stay guarded here as well.
+      if (
+        isUnsupportedLocale &&
+        (isReactRouterDataPath(url.pathname) ||
+          (request.method !== "GET" && request.method !== "HEAD"))
+      ) {
+        return finalizeResponse(
+          new Response(null, { status: 404 }),
+          appContext,
+        );
+      }
+
+      const cartHandlers = getCartHandlers(env);
+
       const customCartHandlers = createNaturelleCartHandlers({
         getCustomerAccessToken: appContext.customerAccount.getAccessToken,
+        cartServerHandlers: cartHandlers,
       });
       const customerAccountHandlers = getCustomerAccountHandlers(env);
-      const shopifyRoute = handleShopifyRoutes({
-        request,
-        requestContext,
-        sessionManager: appContext.session,
-        storefrontClient: storefront,
-        routeTemplates,
-        handlers: [
-          customCartHandlers,
-          cartHandlers,
-          ...(customerAccountHandlers ? [customerAccountHandlers] : []),
-        ],
-      });
+      const shopifyRoute = isUnsupportedLocale
+        ? null
+        : handleShopifyRoutes({
+            request,
+            requestContext,
+            sessionManager: appContext.session,
+            storefrontClient: storefront,
+            routeTemplates,
+            handlers: [
+              customCartHandlers,
+              cartHandlers,
+              ...(customerAccountHandlers ? [customerAccountHandlers] : []),
+            ],
+          });
       if (shopifyRoute) {
         const response = await shopifyRoute;
-        await commitSession(response, appContext);
-        return response;
+        return finalizeResponse(response, appContext);
       }
 
       const localeRedirect = getCanonicalLocaleRedirect(
@@ -66,14 +98,14 @@ export default {
       );
       const response = await handleRequest(request, routerContext);
 
-      if (response.status === 404) {
+      if (response.status === 404 && !isUnsupportedLocale) {
         const redirect = await handleShopifyRedirects({
           request,
           storefrontClient: storefront,
           routeTemplates,
         });
         if (redirect) {
-          return redirect;
+          return finalizeResponse(redirect, appContext);
         }
       }
 
@@ -91,8 +123,9 @@ async function finalizeResponse(
 ) {
   const mutableResponse = new Response(response.body, response);
   await commitSession(mutableResponse, appContext);
-  appContext.storefront.requestContext.applyResponseHeaders(
+  applyResponseRequestContextHeaders(
     mutableResponse.headers,
+    appContext.responseRequestContexts,
   );
   return mutableResponse;
 }

@@ -6,9 +6,11 @@ import {
   getJudgemeProduct,
   getJudgemeReviews,
 } from "~/utils/judgeme";
+import { ensureSupportedLocale } from "~/utils/locale";
 import { isSameOriginPost } from "~/utils/request-security.server";
 
 export async function action({ request, context, params }: ActionFunctionArgs) {
+  ensureSupportedLocale(request, context);
   if (request.method.toUpperCase() !== "POST") {
     return data(
       { message: "Review submission is unavailable", success: false },
@@ -110,6 +112,7 @@ function getFormText(formData: FormData, name: string) {
 }
 
 export async function loader({ request, context, params }: LoaderFunctionArgs) {
+  ensureSupportedLocale(request, context);
   const productHandle = params.productHandle;
   if (!productHandle) {
     return data(null, { status: 400 });

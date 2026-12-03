@@ -6,6 +6,7 @@ import {
   type ShopifyRouteHandlerContext,
   type ShopifyRouteHandlerResult,
 } from "@shopify/hydrogen";
+import type { CustomerSession } from "@shopify/hydrogen/customer-account";
 import type { Storefront } from "~/.server/storefront";
 import { CACHE_NONE } from "~/utils/cache";
 import {
@@ -78,7 +79,16 @@ export const cartHandlers = createCartServerHandlers({
   fragment: CART_FRAGMENT,
 });
 
-type CartContext = Omit<ShopifyRouteHandlerContext, "sessionManager">;
+export function createAuthenticatedCartHandlers(
+  customerSession: CustomerSession,
+) {
+  return createCartServerHandlers({
+    fragment: CART_FRAGMENT,
+    customerSession,
+  });
+}
+
+type CartContext = ShopifyRouteHandlerContext;
 type CartUserError = {
   code?: string | null;
   field?: string[] | null;
@@ -273,8 +283,12 @@ async function updateCartCountry(
  */
 export function createNaturelleCartHandlers({
   getCustomerAccessToken,
+  cartServerHandlers = cartHandlers,
 }: {
   getCustomerAccessToken: () => Promise<string | undefined>;
+  cartServerHandlers?:
+    | typeof cartHandlers
+    | ReturnType<typeof createAuthenticatedCartHandlers>;
 }) {
   async function customerAccessToken() {
     return getCustomerAccessToken().catch((): undefined => undefined);
@@ -293,7 +307,7 @@ export function createNaturelleCartHandlers({
           undefined,
           token,
         );
-        const result = await cartHandlers.post(context);
+        const result = await cartServerHandlers.post(context);
         const createdCartId =
           !existingCartId && result.type === "json"
             ? (result.data as { cart?: { id?: string } } | undefined)?.cart?.id

@@ -2,12 +2,15 @@ import { data, type LoaderFunctionArgs } from "react-router";
 import invariant from "tiny-invariant";
 import { FEATURED_ITEMS_QUERY } from "~/graphql/queries";
 import { CACHE_DEFAULT } from "~/utils/cache";
+import { ensureSupportedLocale } from "~/utils/locale";
 import { skipRevalidationForCartActions } from "~/utils/revalidation";
 import { unwrapStorefront } from "~/utils/storefront";
 
 export const shouldRevalidate = skipRevalidationForCartActions;
 
-export async function loader({ context: { storefront } }: LoaderFunctionArgs) {
+export async function loader({ request, context }: LoaderFunctionArgs) {
+  ensureSupportedLocale(request, context);
+  const { storefront } = context;
   return data(await getFeaturedData(storefront));
 }
 

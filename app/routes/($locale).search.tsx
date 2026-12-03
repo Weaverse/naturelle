@@ -171,7 +171,7 @@ export default function Search() {
     <>
       <SearchView
         searchTerm={searchTerm}
-        searchResults={{ totalCount: products?.nodes.length ?? 0 }}
+        searchResults={{ totalCount: products?.totalCount ?? 0 }}
       />
       <SearchResults />
     </>

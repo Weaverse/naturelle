@@ -1,6 +1,6 @@
 import { createCartCookie, getCartId, gql } from "@shopify/hydrogen";
 import { type LoaderFunctionArgs, redirect } from "react-router";
-import { prefixPathWithLocale } from "~/utils/locale";
+import { ensureSupportedLocale, prefixPathWithLocale } from "~/utils/locale";
 import { safeRedirectPath } from "~/utils/misc";
 
 const CART_CREATE_WITH_DISCOUNT = gql(`
@@ -31,6 +31,7 @@ const CART_DISCOUNT_UPDATE = gql(`
 `);
 
 export async function loader({ request, context, params }: LoaderFunctionArgs) {
+  ensureSupportedLocale(request, context);
   const url = new URL(request.url);
   const redirectParam =
     url.searchParams.get("redirect") ||

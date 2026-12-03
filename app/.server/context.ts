@@ -1,5 +1,6 @@
 import { WeaverseClient } from "@weaverse/hydrogen/react-router";
 import { createCustomerAccount } from "~/.server/customer-account";
+import { getResponseRequestContexts } from "~/.server/request-context";
 import { AppSession } from "~/.server/session";
 import { createRequestStorefront } from "~/.server/storefront";
 import {
@@ -7,6 +8,8 @@ import {
   loadStoreLocalization,
   shouldLoadStoreLocalization,
 } from "~/utils/localization.server";
+import { DEFAULT_LOCALE } from "~/utils/const";
+import { localeCode } from "~/utils/locale";
 import { components } from "~/weaverse/components";
 import { getThemeSchema } from "~/weaverse/schema.server";
 
@@ -32,16 +35,39 @@ export async function createAppContext(
     AppSession.init(request, [env.SESSION_SECRET]),
   ]);
 
-  const storefront = createRequestStorefront({
+  // Resolve the store's live locale allowlist with a known-safe context first.
+  // Passing an arbitrary URL segment such as /en-xx to Storefront API would
+  // otherwise fail GraphQL validation before the app can return a market 404.
+  const bootstrapStorefront = createRequestStorefront({
     request,
     env,
     cache,
     waitUntil,
+    locale: DEFAULT_LOCALE,
   });
 
   const localization = shouldLoadStoreLocalization(request)
-    ? await loadStoreLocalization(storefront, request)
+    ? await loadStoreLocalization(bootstrapStorefront, request)
     : getFallbackLocalization(request);
+
+  const storefront =
+    localeCode(localization.selectedLocale) === localeCode(DEFAULT_LOCALE)
+      ? bootstrapStorefront
+      : createRequestStorefront({
+          request,
+          env,
+          cache,
+          waitUntil,
+          locale: localization.selectedLocale,
+        });
+
+  // A non-default market needs a second fixed-locale request context. Retain
+  // both contexts so response state captured by the bootstrap Markets query is
+  // not dropped when the selected-market storefront handles the route.
+  const responseRequestContexts = getResponseRequestContexts(
+    bootstrapStorefront,
+    storefront,
+  );
 
   const customerAccount = createCustomerAccount({
     env,
@@ -69,6 +95,7 @@ export async function createAppContext(
     waitUntil,
     session,
     storefront,
+    responseRequestContexts,
     customerAccount,
     weaverse,
     localization,

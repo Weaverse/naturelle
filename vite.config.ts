@@ -358,6 +358,27 @@ const LINT = {
 // dashjs, media-chrome, Mux/Vimeo) is ~3MB of cold-start parse cost that
 // can only ever run in a browser. See app/utils/ssr-client-only-stub.ts.
 const SSR_STUBBED_MODULES = new Set(["react-player"]);
+const HYDROGEN_PRODUCTION_CORE = fileURLToPath(
+  new URL("./node_modules/@shopify/hydrogen/dist/core/index.mjs", import.meta.url),
+);
+
+/**
+ * Hydrogen 2026.10.3 exposes a development condition for the core package but
+ * not for `@shopify/hydrogen/customer-account`. Keep server imports on the
+ * same core instance so cart/account buyer-identity symbols match in Vite dev.
+ */
+function alignHydrogenCustomerAccountCore(): Plugin {
+  return {
+    name: "align-hydrogen-customer-account-core",
+    enforce: "pre",
+    resolveId(id, _importer, options) {
+      if (options?.ssr && id === "@shopify/hydrogen") {
+        return HYDROGEN_PRODUCTION_CORE;
+      }
+      return null;
+    },
+  };
+}
 
 function ssrStubClientOnlyModules(): Plugin {
   return {
@@ -382,6 +403,7 @@ export default defineConfig(({ isSsrBuild }) => ({
     // serves https://local.tryhydrogen.dev with local certificates.
     localHttps({ enabled: process.env.npm_lifecycle_event === "dev:https" }),
     ...oxygen(),
+    alignHydrogenCustomerAccountCore(),
     reactRouter(),
     tailwindcss(),
     ssrStubClientOnlyModules(),
