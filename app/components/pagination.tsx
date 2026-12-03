@@ -171,7 +171,6 @@ function usePagination<Node>(connection: Connection<Node>, namespace: string) {
     "pageInfo.hasPreviousPage",
   );
 
-  const navigation = useNavigation();
   const navigate = useNavigate();
   const { state, search, pathname } = useLocation() as {
     state?: PaginationState<Node>;
@@ -239,10 +238,7 @@ function usePagination<Node>(connection: Connection<Node>, namespace: string) {
     const params = getParamsWithoutPagination(search, state);
     const pathChanged = pathname !== urlRef.current.pathname;
     const paramsChanged = params !== urlRef.current.params;
-    if (
-      (pathChanged || paramsChanged) &&
-      !(navigation.state === "idle" && !navigation.location)
-    ) {
+    if (pathChanged || paramsChanged) {
       urlRef.current = { pathname, params };
       navigate(`${pathname}?${params}`, {
         replace: true,
@@ -250,7 +246,7 @@ function usePagination<Node>(connection: Connection<Node>, namespace: string) {
         state: { pagination: undefined },
       });
     }
-  }, [navigate, navigation, pathname, search, state]);
+  }, [navigate, pathname, search, state]);
 
   const previousPageUrl = useMemo(() => {
     const params = new URLSearchParams(search);
