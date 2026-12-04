@@ -2,7 +2,7 @@ import {
   createSchema,
   IMAGES_PLACEHOLDERS,
   useChildInstances,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import type { VariantProps } from "class-variance-authority";
 import { cva } from "class-variance-authority";
 import React, { type RefObject } from "react";

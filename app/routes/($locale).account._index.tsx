@@ -1,16 +1,6 @@
-import {
-  flattenConnection,
-  getPaginationVariables,
-  Image,
-  Pagination,
-} from "@shopify/hydrogen";
+import { flattenConnection } from "@shopify/hydrogen";
 import type { CustomerAddressInput } from "@shopify/hydrogen/customer-account-api-types";
-import { useTranslation } from "@weaverse/hydrogen";
-import type {
-  CustomerFragment,
-  CustomerOrdersFragment,
-  OrderItemFragment,
-} from "customer-account-api.generated";
+import { useTranslation } from "@weaverse/hydrogen/react-router";
 import {
   type ActionFunctionArgs,
   Form,
@@ -24,6 +14,8 @@ import {
 } from "react-router";
 import Addresses from "~/components/account/addresses";
 import { Link } from "~/components/link";
+import { Pagination } from "~/components/pagination";
+import { ShopifyImage as Image } from "~/components/shopify-image";
 import {
   CREATE_ADDRESS_MUTATION,
   DELETE_ADDRESS_MUTATION,
@@ -31,8 +23,14 @@ import {
 } from "~/graphql/customer-account/customer-address-mutations";
 import { CUSTOMER_ORDERS_QUERY } from "~/graphql/customer-account/customer-orders-query";
 import { useRootLoaderData } from "~/root";
+import { getPaginationVariables } from "~/utils/pagination";
 import { DEFAULT_LOCALE } from "~/utils/const";
 import { formatDate } from "~/utils/locale";
+import type {
+  CustomerFragment,
+  CustomerOrdersFragment,
+  OrderItemFragment,
+} from "~/types/customer-account";
 
 export const meta: MetaFunction = () => {
   return [{ title: "Orders" }];
@@ -42,7 +40,7 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
   const paginationVariables = getPaginationVariables(request, {
     pageBy: 20,
   });
-  const { data, errors } = await context.customerAccount.query(
+  const { data, errors } = await context.customerAccount.graphql(
     CUSTOMER_ORDERS_QUERY,
     {
       variables: {
@@ -84,18 +82,17 @@ export async function action({ request, context }: ActionFunctionArgs) {
       ? String(form.get("defaultAddress")) === "on"
       : false;
     const address: CustomerAddressInput = {};
-    const keys: (keyof CustomerAddressInput)[] = [
+    const keys = [
       "address1",
       "address2",
       "city",
       "company",
-      "territoryCode",
       "firstName",
       "lastName",
       "phoneNumber",
       "zoneCode",
       "zip",
-    ];
+    ] as const satisfies readonly (keyof CustomerAddressInput)[];
 
     for (const key of keys) {
       const value = form.get(key);
@@ -104,11 +101,21 @@ export async function action({ request, context }: ActionFunctionArgs) {
       }
     }
 
+    const countryCode = String(form.get("countryCode") ?? "")
+      .trim()
+      .toUpperCase();
+    if (!/^[A-Z]{2}$/.test(countryCode)) {
+      throw new Error("Country must be a two-letter country code.");
+    }
+    address.countryCode = countryCode as NonNullable<
+      CustomerAddressInput["countryCode"]
+    >;
+
     switch (request.method) {
       case "POST": {
         // handle new address creation
         try {
-          const { data, errors } = await customerAccount.mutate(
+          const { data, errors } = await customerAccount.graphql(
             CREATE_ADDRESS_MUTATION,
             {
               variables: { address, defaultAddress },
@@ -146,7 +153,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
       case "PUT": {
         // handle address updates
         try {
-          const { data, errors } = await customerAccount.mutate(
+          const { data, errors } = await customerAccount.graphql(
             UPDATE_ADDRESS_MUTATION,
             {
               variables: {
@@ -188,7 +195,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
       case "DELETE": {
         // handles address deletion
         try {
-          const { data, errors } = await customerAccount.mutate(
+          const { data, errors } = await customerAccount.graphql(
             DELETE_ADDRESS_MUTATION,
             {
               variables: { addressId: decodeURIComponent(addressId) },

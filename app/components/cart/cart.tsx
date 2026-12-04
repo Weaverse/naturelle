@@ -1,10 +1,13 @@
 import { CircleNotchIcon, WarningCircleIcon } from "@phosphor-icons/react";
-import { Image, Money } from "@shopify/hydrogen";
-import { useThemeSettings, useTranslation } from "@weaverse/hydrogen";
-import { useEffect, useRef, useState } from "react";
+import {
+  useThemeSettings,
+  useTranslation,
+} from "@weaverse/hydrogen/react-router";
 import { Button } from "~/components/button";
 import { PaymentMethods } from "~/components/layout/footer/payment-methods";
 import { Link } from "~/components/link";
+import { Money } from "~/components/money";
+import { ShopifyImage as Image } from "~/components/shopify-image";
 import {
   getCartMutationError,
   getCartMutationWarning,
@@ -17,8 +20,7 @@ import { IconLock, IconRemove } from "../icon";
 import { CartPopularCollections } from "./cart-popular-collections";
 import { CartSummary } from "./cart-summary";
 import type { CartLayout, CartLine, CartWithOptimistic } from "./cart-types";
-import { getCartLineRenderKeys } from "./optimistic-cart";
-import { useCart, useCartStore } from "./store";
+import { useCart, useCartForm } from "./cart-store";
 
 type CartMainProps = {
   initialCart?: CartWithOptimistic | null;
@@ -27,8 +29,9 @@ type CartMainProps = {
 };
 
 export function CartMain({ initialCart, layout, onClose }: CartMainProps) {
-  const liveCart = useCart();
-  const cart = liveCart ?? initialCart ?? null;
+  const liveCart = useCart((state) => state.data);
+  const loading = useCart((state) => state.loading);
+  const cart = loading && initialCart ? initialCart : liveCart;
   const linesCount = Boolean(cart?.lines?.nodes?.length || 0);
   const cartHasItems = Boolean(cart) && (cart?.totalQuantity ?? 0) > 0;
 
@@ -84,10 +87,10 @@ function CartDetails({
 
         <div
           className={cn(
-            "grid w-full shrink-0 grid-cols-1 items-center gap-y-4 [grid-template-areas:'summary'_'secure'] lg:ml-auto lg:w-auto",
+            "grid w-full shrink-0 grid-cols-1 items-center gap-y-4 [grid-template-areas:'summary'_'secure'] lg:ml-auto lg:w-90",
             hasPaymentMethods
               ? "md:grid-cols-2 md:[grid-template-areas:'payments_summary'_'._secure'] lg:grid-cols-1 lg:[grid-template-areas:'summary'_'payments'_'secure']"
-              : "md:ml-auto md:w-1/2 lg:w-auto",
+              : "md:ml-auto md:w-1/2",
           )}
         >
           {hasPaymentMethods && (
@@ -175,8 +178,6 @@ function CartLines({
     return null;
   }
 
-  const renderKeys = getCartLineRenderKeys(lines.nodes);
-
   return (
     <section
       aria-label={t("cart.items")}
@@ -207,9 +208,9 @@ function CartLines({
           layout === "aside" && "pb-4",
         )}
       >
-        {lines.nodes.map((line, index) => (
+        {lines.nodes.map((line) => (
           <CartLineItem
-            key={renderKeys[index]}
+            key={line.id}
             line={line}
             layout={layout}
             onClose={onClose}
@@ -229,6 +230,7 @@ function CartLineItem({
   line: CartLine;
   onClose?: () => void;
 }) {
+  const { t } = useTranslation();
   const { id, merchandise } = line;
   const lineItemUrl = useVariantUrl(
     merchandise.product.handle,
@@ -236,22 +238,21 @@ function CartLineItem({
   );
   const variantSummary = getVariantSummary(merchandise.selectedOptions);
 
-  const isLineRemoving = useCartStore((state) =>
-    state.pendingLineRemovals.has(id),
+  const lineFeedback = useCart((state) => state.errors.lines.get(id));
+  const hasQuantityError = Boolean(getCartQuantityError(lineFeedback));
+  const hasQuantityWarning = Boolean(
+    getCartQuantityWarning(lineFeedback, t("cart.outOfPurchaseLimit")),
   );
-  const removalError = useCartStore((state) => state.lineRemovalErrors.get(id));
-  const removalWarning = useCartStore((state) =>
-    state.lineRemovalWarnings.get(id),
-  );
-  const removalErrorMessage = getCartMutationError(removalError);
-  const removalWarningMessage = getCartMutationWarning(removalWarning);
+  const removalErrorMessage = hasQuantityError
+    ? null
+    : getCartMutationError(lineFeedback);
+  const removalWarningMessage = hasQuantityWarning
+    ? null
+    : getCartMutationWarning(lineFeedback);
 
   if (layout === "page") {
     return (
-      <li
-        className="grid grid-cols-[5rem_minmax(0,1fr)_auto] items-start gap-x-2 gap-y-3 border-border-subtle border-b py-4 last:border-b-0 md:grid-cols-[minmax(0,2fr)_0.8fr_1fr_0.8fr_32px] md:items-center md:gap-3 lg:grid-cols-[305px_repeat(3,minmax(0,1fr))_20px] lg:gap-2.5 lg:border-0 lg:px-0 lg:py-1 lg:pr-5"
-        hidden={isLineRemoving}
-      >
+      <li className="grid grid-cols-[5rem_minmax(0,1fr)_auto] items-start gap-x-2 gap-y-3 border-border-subtle border-b py-4 last:border-b-0 md:grid-cols-[minmax(0,2fr)_0.8fr_1fr_0.8fr_32px] md:items-center md:gap-3 lg:grid-cols-[305px_repeat(3,minmax(0,1fr))_20px] lg:gap-2.5 lg:border-0 lg:px-0 lg:py-1 lg:pr-5">
         <div className="contents md:flex md:min-w-0 md:items-center md:gap-4 lg:gap-2.5">
           {merchandise.image && (
             <Link
@@ -308,10 +309,7 @@ function CartLineItem({
   }
 
   return (
-    <li
-      className="flex items-center gap-4 border-border-subtle border-b py-6"
-      hidden={isLineRemoving}
-    >
+    <li className="flex items-center gap-4 border-border-subtle border-b py-6">
       {merchandise.image && (
         <Link
           to={lineItemUrl}
@@ -405,34 +403,22 @@ function CartLineRemoveButton({
   className?: string;
 }) {
   const { t } = useTranslation();
-  const isPendingRemoval = useCartStore((state) =>
-    state.pendingLineRemovals.has(lineId),
-  );
-  const isPendingUpdate = useCartStore((state) =>
-    state.pendingLineUpdates.has(lineId),
-  );
-  const isUpdateInFlight = useCartStore((state) =>
-    state.lineUpdatesInFlight.has(lineId),
-  );
-  const isOptimistic = isPendingRemoval || isPendingUpdate || isUpdateInFlight;
+  const { formProps, register } = useCartForm();
+  const isOptimistic = lineId.startsWith("optimistic:");
 
   return (
-    <button
-      type="button"
-      className={cn(
-        "flex size-8 shrink-0 items-center justify-center",
-        className,
-      )}
-      aria-label={t("cart.remove")}
-      onClick={() => {
-        if (!isOptimistic) {
-          useCartStore.getState().stageLineRemoval(lineId);
-        }
-      }}
-      disabled={isOptimistic}
-    >
-      <IconRemove className="size-5" />
-    </button>
+    <form {...formProps()} className={className}>
+      <input type="hidden" {...register("lineId", { value: lineId })} />
+      <button
+        type="submit"
+        {...register("remove")}
+        className="flex size-8 shrink-0 items-center justify-center"
+        aria-label={t("cart.remove")}
+        disabled={isOptimistic}
+      >
+        <IconRemove className="size-5" />
+      </button>
+    </form>
   );
 }
 
@@ -447,150 +433,59 @@ function CartLineQuantity({
   layout: CartLayout;
 }) {
   const { t } = useTranslation();
-  const { id: lineId, isOptimistic } = line;
-  const quantity = line.quantity;
-  const pendingQuantity = useCartStore((state) =>
-    state.pendingLineUpdates.get(lineId),
-  );
-  const inFlightQuantity = useCartStore((state) =>
-    state.lineUpdatesInFlight.get(lineId),
-  );
-  const isLineRemoving = useCartStore((state) =>
-    state.pendingLineRemovals.has(lineId),
-  );
-  const updateError = useCartStore((state) =>
-    state.lineUpdateErrors.get(lineId),
-  );
-  const updateWarning = useCartStore((state) =>
-    state.lineUpdateWarnings.get(lineId),
-  );
-  const errorMessage = getCartQuantityError(updateError);
+  const { id: lineId, quantity } = line;
+  const { formProps, register } = useCartForm();
+  const lineFeedback = useCart((state) => state.errors.lines.get(lineId));
+  const errorMessage = getCartQuantityError(lineFeedback);
   const warningMessage = getCartQuantityWarning(
-    updateWarning,
+    lineFeedback,
     t("cart.outOfPurchaseLimit"),
   );
   const quantityMessage = errorMessage || warningMessage;
-
-  const optimisticQuantity = pendingQuantity ?? inFlightQuantity ?? quantity;
-  const [quantityInput, setQuantityInput] = useState(
-    String(optimisticQuantity),
-  );
-  const isEditingInputRef = useRef(false);
-  const isQuantityUpdating = Boolean(
-    pendingQuantity || inFlightQuantity || isLineRemoving,
-  );
-
-  useEffect(() => {
-    if (!isEditingInputRef.current) {
-      setQuantityInput(String(optimisticQuantity));
-    }
-  }, [optimisticQuantity]);
-
-  useEffect(() => {
-    if (!updateWarning) {
-      return;
-    }
-    const timeout = window.setTimeout(() => {
-      useCartStore.getState().clearLineUpdateWarning(lineId);
-    }, 3000);
-    return () => window.clearTimeout(timeout);
-  }, [lineId, updateWarning]);
-
-  function updateQuantity(targetQuantity: number) {
-    if (
-      isOptimistic ||
-      isQuantityUpdating ||
-      targetQuantity <= 0 ||
-      targetQuantity === optimisticQuantity
-    ) {
-      return;
-    }
-    useCartStore.getState().stageLineUpdate(lineId, targetQuantity);
-  }
-
-  function getValidInputQuantity() {
-    const parsedQuantity = Number(quantityInput);
-    return Number.isInteger(parsedQuantity) && parsedQuantity > 0
-      ? parsedQuantity
-      : optimisticQuantity;
-  }
-
-  function commitInputQuantity() {
-    isEditingInputRef.current = false;
-    const nextQuantity = getValidInputQuantity();
-    setQuantityInput(String(nextQuantity));
-    updateQuantity(nextQuantity);
-  }
-
-  function stepQuantity(change: number) {
-    isEditingInputRef.current = false;
-    const nextQuantity = Math.max(1, getValidInputQuantity() + change);
-    setQuantityInput(String(nextQuantity));
-    updateQuantity(nextQuantity);
-  }
+  const isOptimistic = lineId.startsWith("optimistic:");
 
   return (
-    <div
+    <form
+      {...formProps()}
       className={cn(
         "flex flex-col items-start gap-2",
         layout === "page" &&
           "md:grid md:h-full md:w-full md:min-w-0 md:grid-cols-[minmax(0,1fr)] md:grid-rows-[1fr_auto_1fr] md:justify-items-center md:gap-0.5",
       )}
     >
+      <input type="hidden" {...register("lineId", { value: lineId })} />
       <fieldset
-        aria-label={`${t("product.quantity")}, ${optimisticQuantity}`}
+        aria-label={`${t("product.quantity")}, ${quantity}`}
         className={cn(
           "flex h-10 w-fit items-center gap-1 rounded-2xl border border-border bg-background-basic",
           layout === "page" && "md:row-start-2",
         )}
       >
+        <button type="submit" {...register("set")} />
         <button
-          type="button"
+          type="submit"
+          {...register("decrease")}
           className="flex h-10 shrink-0 items-center justify-center px-3.5 py-2.5 disabled:cursor-not-allowed disabled:opacity-50"
           aria-label={t("product.decreaseQuantity")}
-          disabled={
-            getValidInputQuantity() <= 1 || isOptimistic || isQuantityUpdating
-          }
-          name="decrease-quantity"
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => stepQuantity(-1)}
+          disabled={quantity <= 1 || isOptimistic}
         >
           <span className="flex size-4 items-center justify-center leading-none">
             &#8722;
           </span>
         </button>
         <input
-          type="text"
-          inputMode="numeric"
-          pattern="[0-9]*"
+          {...register("quantity", { value: quantity, interactive: true })}
           aria-label={t("product.quantity")}
           className="field-sizing-content h-10 min-w-7 max-w-12 appearance-none border-0 bg-transparent p-0 text-center font-body !text-[14px] leading-none font-normal tracking-[-0.14px] text-text outline-none focus:ring-0 disabled:cursor-not-allowed"
-          value={quantityInput}
-          disabled={isOptimistic || isQuantityUpdating}
-          onChange={(event) => {
-            const nextValue = event.target.value;
-            if (nextValue === "" || /^\d+$/.test(nextValue)) {
-              isEditingInputRef.current = true;
-              setQuantityInput(nextValue);
-            }
-          }}
-          onBlur={commitInputQuantity}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              event.currentTarget.blur();
-            }
-          }}
+          disabled={isOptimistic}
           data-test="item-quantity"
         />
         <button
-          type="button"
+          type="submit"
+          {...register("increase")}
           className="flex h-10 shrink-0 items-center justify-center px-3.5 py-2.5 disabled:cursor-not-allowed disabled:opacity-50"
           aria-label={t("product.increaseQuantity")}
-          disabled={isOptimistic || isQuantityUpdating}
-          name="increase-quantity"
-          onMouseDown={(event) => event.preventDefault()}
-          onClick={() => stepQuantity(1)}
+          disabled={isOptimistic}
         >
           <span className="flex size-4 items-center justify-center leading-none">
             &#43;
@@ -611,7 +506,7 @@ function CartLineQuantity({
           <span className="min-w-0 wrap-anywhere">{quantityMessage}</span>
         </p>
       )}
-    </div>
+    </form>
   );
 }
 
@@ -652,7 +547,7 @@ function CartLineFeedback({
 }
 
 function CartLinePrice({ line }: { line: CartLine }) {
-  if (line.isOptimistic) {
+  if (line.id.startsWith("optimistic:")) {
     return <CircleNotchIcon size={18} className="animate-spin" />;
   }
 

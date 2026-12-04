@@ -1,32 +1,32 @@
 import { CircleNotchIcon, XIcon } from "@phosphor-icons/react";
 import * as Dialog from "@radix-ui/react-dialog";
+import { useLocale } from "@shopify/hydrogen/react";
 import {
-  AnalyticsEvent,
-  CartForm,
-  Money,
-  useAnalytics,
-} from "@shopify/hydrogen";
-import { useThemeSettings, useTranslation } from "@weaverse/hydrogen";
-import { type SyntheticEvent, useState } from "react";
-import { useFetcher } from "react-router";
+  useThemeSettings,
+  useTranslation,
+} from "@weaverse/hydrogen/react-router";
+import { type SyntheticEvent, useCallback, useState } from "react";
+import { useLocation } from "react-router";
 import { Button, buttonVariants } from "~/components/button";
 import { Input } from "~/components/input";
 import { Link } from "~/components/link";
-import { Skeleton } from "~/components/skeleton";
-import { CART_CODE_APPLY_ACTION } from "~/utils/cart-code";
+import { Money } from "~/components/money";
+import { trackCheckoutStarted } from "~/components/root/analytics";
+import {
+  CART_CODES_PATH,
+  CART_GIFT_CARDS_PATH,
+  getLocalizedCartPath,
+} from "~/utils/cart-code";
 import { cn } from "~/utils/cn";
-import { usePrefixPathWithLocale } from "~/utils/locale";
 import {
   CartActionBanner,
   DiscountDialog,
   GiftCardDialog,
   NoteDialog,
+  postGiftCards,
 } from "./cart-summary-actions";
-import type {
-  CartLayout,
-  CartMutationResponse,
-  CartWithOptimistic,
-} from "./cart-types";
+import { useCart, useCartActions, useCartForm } from "./cart-store";
+import type { CartLayout, CartWithOptimistic } from "./cart-types";
 import { useCartStore } from "./store";
 
 export function CartSummary({
@@ -36,11 +36,25 @@ export function CartSummary({
   cart: CartWithOptimistic;
   layout: CartLayout;
 }) {
-  if (layout === "page") {
-    return <CartPageSummary cart={cart} />;
-  }
+  const [customActionCount, setCustomActionCount] = useState(0);
+  const handleCustomActionPending = useCallback((pending: boolean) => {
+    setCustomActionCount((count) => Math.max(0, count + (pending ? 1 : -1)));
+  }, []);
+  const customActionPending = customActionCount > 0;
 
-  return <CartAsideSummary cart={cart} />;
+  return layout === "page" ? (
+    <CartPageSummary
+      cart={cart}
+      customActionPending={customActionPending}
+      onCustomActionPending={handleCustomActionPending}
+    />
+  ) : (
+    <CartAsideSummary
+      cart={cart}
+      customActionPending={customActionPending}
+      onCustomActionPending={handleCustomActionPending}
+    />
+  );
 }
 
 function useCartActionSettings() {
@@ -52,7 +66,6 @@ function useCartActionSettings() {
     enableGiftCard,
     giftCardButtonText,
   } = useThemeSettings();
-
   return {
     enableCartNote,
     cartNoteButtonText,
@@ -63,158 +76,76 @@ function useCartActionSettings() {
   };
 }
 
-function useAppliedCodeControls() {
-  const [removingDiscountCode, setRemovingDiscountCode] = useState<
-    string | null
-  >(null);
-  const [removingGiftCard, setRemovingGiftCard] = useState<string | null>(null);
-  const dcRemoveFetcher = useFetcher({ key: "discount-code-remove" });
-  const gcRemoveFetcher = useFetcher({ key: "gift-card-remove" });
-  const cartRoute = usePrefixPathWithLocale("/cart");
-
-  return {
-    removingDiscountCode,
-    setRemovingDiscountCode,
-    removingGiftCard,
-    setRemovingGiftCard,
-    dcRemoveFetcher,
-    gcRemoveFetcher,
-    cartRoute,
-  };
-}
-
-function useCartPendingLines() {
-  const pendingLineUpdates = useCartStore((state) => state.pendingLineUpdates);
-  const lineUpdatesInFlight = useCartStore(
-    (state) => state.lineUpdatesInFlight,
-  );
-  const pendingLineRemovals = useCartStore(
-    (state) => state.pendingLineRemovals,
-  );
-
-  return (
-    pendingLineUpdates.size > 0 ||
-    lineUpdatesInFlight.size > 0 ||
-    pendingLineRemovals.size > 0
-  );
-}
-
-function getApplicableCodes(
-  discountCodes: CartWithOptimistic["discountCodes"],
-) {
-  return discountCodes?.filter((discount) => discount.applicable) || [];
-}
-
 function getCartDiscountSummary(cart: CartWithOptimistic) {
-  const { cost, lines, discountAllocations } = cart;
-  const cartDiscountAmount = discountAllocations
-    .filter((allocation) => allocation.targetType === "LINE_ITEM")
-    .reduce(
-      (total, allocation) => total + Number(allocation.discountedAmount.amount),
-      0,
-    );
-  const lineDiscountAmount = lines.nodes.reduce(
+  const lineDiscountAmount = cart.lines.nodes.reduce(
     (total, line) =>
       total +
-      line.discountAllocations.reduce(
+      (line.discountAllocations ?? []).reduce(
         (lineTotal, allocation) =>
           lineTotal + Number(allocation.discountedAmount.amount),
         0,
       ),
     0,
   );
-  const discountAmount = cartDiscountAmount + lineDiscountAmount;
+  const discountAmount = cart.lines.nodes.reduce(
+    (total, line) =>
+      total +
+      (line.allDiscountAllocations ?? []).reduce(
+        (lineTotal, allocation) =>
+          lineTotal + Number(allocation.discountedAmount.amount),
+        0,
+      ),
+    0,
+  );
 
   return {
     discountAmount,
     subtotalBeforeDiscounts: {
-      amount: String(Number(cost.subtotalAmount.amount) + lineDiscountAmount),
-      currencyCode: cost.subtotalAmount.currencyCode,
+      amount: String(
+        Number(cart.cost.subtotalAmount.amount) + lineDiscountAmount,
+      ),
+      currencyCode: cart.cost.subtotalAmount.currencyCode,
     },
     discountMoney: {
       amount: String(-discountAmount),
-      currencyCode: cost.subtotalAmount.currencyCode,
+      currencyCode: cart.cost.subtotalAmount.currencyCode,
     },
   };
 }
 
-function CartPageSummary({ cart }: { cart: CartWithOptimistic }) {
+function handleCheckoutClick(
+  event: SyntheticEvent<HTMLAnchorElement>,
+  isCartUpdating: boolean,
+) {
+  if (isCartUpdating) {
+    event.preventDefault();
+    return;
+  }
+
+  trackCheckoutStarted();
+}
+
+function CartPageSummary({
+  cart,
+  customActionPending,
+  onCustomActionPending,
+}: {
+  cart: CartWithOptimistic;
+  customActionPending: boolean;
+  onCustomActionPending: (pending: boolean) => void;
+}) {
   const { t } = useTranslation();
-  const {
-    enableCartNote,
-    cartNoteButtonText,
-    enableDiscountCode,
-    discountCodeButtonText,
-    enableGiftCard,
-    giftCardButtonText,
-  } = useCartActionSettings();
-  const [cartCode, setCartCode] = useState("");
-  const [submittedCartCode, setSubmittedCartCode] = useState<string | null>(
-    null,
+  const settings = useCartActionSettings();
+  const isStoreUpdating = useCart(
+    (state) => state.pending.cost === true || state.revalidating === true,
   );
-  const codeApplyFetcher = useFetcher<
-    CartMutationResponse & {
-      codeType?: "discount" | "gift-card";
-      codeApplied?: boolean;
-    }
-  >({ key: "cart-code-apply" });
-  const {
-    removingDiscountCode,
-    setRemovingDiscountCode,
-    removingGiftCard,
-    setRemovingGiftCard,
-    dcRemoveFetcher,
-    gcRemoveFetcher,
-    cartRoute,
-  } = useAppliedCodeControls();
-  const hasPendingLines = useCartPendingLines();
-  const { publish } = useAnalytics();
-  const {
-    cost,
-    discountCodes,
-    isOptimistic,
-    checkoutUrl,
-    appliedGiftCards,
-    note,
-  } = cart;
-  const isCartUpdating =
-    isOptimistic ||
-    dcRemoveFetcher.state !== "idle" ||
-    codeApplyFetcher.state !== "idle" ||
-    gcRemoveFetcher.state !== "idle" ||
-    hasPendingLines;
+  const isCartUpdating = isStoreUpdating || customActionPending;
+  const { cost, discountCodes, checkoutUrl, appliedGiftCards, note } = cart;
   const { discountAmount, subtotalBeforeDiscounts, discountMoney } =
     getCartDiscountSummary(cart);
-  const codeSubmissionComplete = Boolean(
-    submittedCartCode &&
-    codeApplyFetcher.state === "idle" &&
-    codeApplyFetcher.data,
+  const hasApplicableDiscountCode = discountCodes.some(
+    (discount) => discount.applicable,
   );
-  const codeApplied = Boolean(
-    codeSubmissionComplete && codeApplyFetcher.data?.codeApplied,
-  );
-
-  function submitCartCode(event: SyntheticEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const code = cartCode.trim();
-    if (!code) {
-      return;
-    }
-    setSubmittedCartCode(code);
-    codeApplyFetcher.submit(
-      {
-        [CartForm.INPUT_NAME]: JSON.stringify({
-          action: CART_CODE_APPLY_ACTION,
-          inputs: {
-            code,
-            allowDiscountCode: Boolean(enableDiscountCode),
-            allowGiftCard: Boolean(enableGiftCard),
-          },
-        }),
-      },
-      { method: "POST", action: cartRoute },
-    );
-  }
 
   return (
     <section
@@ -228,61 +159,44 @@ function CartPageSummary({ cart }: { cart: CartWithOptimistic }) {
         <span className="font-body text-base leading-[160%] font-semibold tracking-[-0.16px] text-text">
           {t("cart.subtotal")}
         </span>
-        {isCartUpdating ? (
-          <Skeleton className="h-4 w-20 rounded" />
-        ) : (
-          <Money
-            data={subtotalBeforeDiscounts}
-            className="font-body text-base leading-none font-normal tracking-[-0.16px] text-text"
-          />
-        )}
+        <Money
+          data={subtotalBeforeDiscounts}
+          className={cn("transition-opacity", isCartUpdating && "opacity-50")}
+        />
       </div>
 
       <PageCartCodeForm
-        enabled={enableDiscountCode || enableGiftCard}
+        enabled={settings.enableDiscountCode || settings.enableGiftCard}
         label={
-          enableDiscountCode && enableGiftCard
+          settings.enableDiscountCode && settings.enableGiftCard
             ? t("cart.code")
-            : enableDiscountCode
-              ? discountCodeButtonText || t("cart.discountCode")
-              : giftCardButtonText || t("cart.giftCardCode")
+            : settings.enableDiscountCode
+              ? settings.discountCodeButtonText || t("cart.discountCode")
+              : settings.giftCardButtonText || t("cart.giftCardCode")
         }
-        code={cartCode}
-        onCodeChange={(value) => {
-          setCartCode(value);
-          setSubmittedCartCode(null);
-        }}
-        onSubmit={submitCartCode}
-        isSubmitting={codeApplyFetcher.state !== "idle"}
-        submissionComplete={codeSubmissionComplete}
-        applied={codeApplied}
-        appliedCodeType={codeApplyFetcher.data?.codeType}
+        allowDiscountCode={Boolean(settings.enableDiscountCode)}
+        allowGiftCard={Boolean(settings.enableGiftCard)}
+        onPendingChange={onCustomActionPending}
       />
-
       <AppliedCartCodes
         className="justify-end gap-3"
         appliedGiftCards={appliedGiftCards}
         discountCodes={discountCodes}
-        cartRoute={cartRoute}
-        removingGiftCard={removingGiftCard}
-        onRemovingGiftCard={(code) => {
-          setRemovingGiftCard(code);
-          setSubmittedCartCode(null);
-        }}
-        gcRemoveFetcher={gcRemoveFetcher}
-        removingDiscountCode={removingDiscountCode}
-        onRemovingDiscountCode={(code) => {
-          setRemovingDiscountCode(code);
-          setSubmittedCartCode(null);
-        }}
-        dcRemoveFetcher={dcRemoveFetcher}
+        onPendingChange={onCustomActionPending}
       />
-      <div className="flex items-center justify-between gap-4 font-body text-base leading-none font-normal tracking-[-0.16px] text-text">
+      <div
+        className={cn(
+          "flex items-center justify-between gap-4 font-body text-base leading-none font-normal tracking-[-0.16px] text-text transition-opacity",
+          isCartUpdating && "opacity-50",
+        )}
+      >
         <span>{t("cart.discount")}</span>
-        {isCartUpdating ? (
-          <Skeleton className="h-4 w-20 rounded" />
-        ) : discountAmount > 0 ? (
+        {discountAmount > 0 ? (
           <Money data={discountMoney} />
+        ) : hasApplicableDiscountCode ? (
+          <span className="text-text-subtle">
+            {t("cart.discountAppliedAtCheckout")}
+          </span>
         ) : (
           <span className="text-text-subtle">
             {t("cart.noDiscountApplied")}
@@ -294,39 +208,37 @@ function CartPageSummary({ cart }: { cart: CartWithOptimistic }) {
         aria-hidden="true"
         className="h-px w-full bg-text-subtle opacity-20"
       />
-
       <div className="flex items-center justify-between">
         <span className="font-heading text-[26px] leading-[110%] font-normal text-text">
           {t("cart.total")}
         </span>
-        {isCartUpdating ? (
-          <Skeleton className="h-6 w-24 rounded" />
-        ) : (
-          <Money
-            data={cost.totalAmount}
-            className="font-heading text-[31px] leading-[110%] font-normal text-text"
-          />
-        )}
+        <Money
+          data={cost.totalAmount}
+          className={cn(
+            "font-heading text-[31px] leading-[110%] font-normal text-text transition-opacity",
+            isCartUpdating && "opacity-50",
+          )}
+        />
       </div>
       <p className="font-body text-sm leading-none font-normal tracking-[-0.14px] text-text-subtle">
         {t("cart.shippingTaxesCheckout")}
       </p>
 
-      {enableCartNote && (
+      {settings.enableCartNote ? (
         <Dialog.Root>
           <Dialog.Trigger asChild>
             <button
               type="button"
-              className="self-start text-left font-body text-base leading-[160%] font-normal tracking-[-0.16px] text-text-subtle underline decoration-solid [text-decoration-skip-ink:none] [text-decoration-thickness:auto] [text-underline-position:from-font]"
+              className="self-start text-left font-body text-base leading-[160%] font-normal tracking-[-0.16px] text-text-subtle underline"
             >
-              {cartNoteButtonText || t("cart.noteTitle")}
+              {settings.cartNoteButtonText || t("cart.noteTitle")}
             </button>
           </Dialog.Trigger>
           <NoteDialog cartNote={note} layout="page" />
         </Dialog.Root>
-      )}
+      ) : null}
 
-      {checkoutUrl && (
+      {checkoutUrl ? (
         <a
           href={checkoutUrl}
           className={cn(
@@ -337,164 +249,72 @@ function CartPageSummary({ cart }: { cart: CartWithOptimistic }) {
           aria-disabled={isCartUpdating || undefined}
           aria-busy={isCartUpdating || undefined}
           tabIndex={isCartUpdating ? -1 : undefined}
-          onClick={(event) => {
-            if (isCartUpdating) {
-              event.preventDefault();
-              return;
-            }
-
-            publish(AnalyticsEvent.CUSTOM_EVENT, {
-              eventName: "checkout_started",
-            });
-          }}
+          onClick={(event) => handleCheckoutClick(event, isCartUpdating)}
         >
           {t("cart.checkout")}
         </a>
-      )}
+      ) : null}
       <p className="text-center font-body text-sm leading-none font-normal tracking-[-0.14px] text-text-subtle">
         {t("cart.or")}{" "}
-        <Link to="/collections" className="text-text">
-          {t("cart.continueShopping")}
-        </Link>
+        <Link to="/collections">{t("cart.continueShopping")}</Link>
       </p>
     </section>
   );
 }
 
-function CartAsideSummary({ cart }: { cart: CartWithOptimistic }) {
+function CartAsideSummary({
+  cart,
+  customActionPending,
+  onCustomActionPending,
+}: {
+  cart: CartWithOptimistic;
+  customActionPending: boolean;
+  onCustomActionPending: (pending: boolean) => void;
+}) {
   const { t } = useTranslation();
   const closeCart = useCartStore((state) => state.close);
-  const {
-    enableCartNote,
-    cartNoteButtonText,
-    enableDiscountCode,
-    discountCodeButtonText,
-    enableGiftCard,
-    giftCardButtonText,
-  } = useCartActionSettings();
-  const {
-    removingDiscountCode,
-    setRemovingDiscountCode,
-    removingGiftCard,
-    setRemovingGiftCard,
-    dcRemoveFetcher,
-    gcRemoveFetcher,
-    cartRoute,
-  } = useAppliedCodeControls();
-  const hasPendingLines = useCartPendingLines();
-  const {
-    cost,
-    discountCodes,
-    isOptimistic,
-    checkoutUrl,
-    appliedGiftCards,
-    note,
-  } = cart;
-  const isCartUpdating =
-    isOptimistic ||
-    dcRemoveFetcher.state !== "idle" ||
-    gcRemoveFetcher.state !== "idle" ||
-    hasPendingLines;
-  const { discountAmount, subtotalBeforeDiscounts } =
-    getCartDiscountSummary(cart);
-  const subtotal = Number(subtotalBeforeDiscounts.amount);
-  const total = Number(cost?.totalAmount?.amount || 0);
-  const hasDiscount = discountAmount > 0 && subtotal !== total;
-  const { publish } = useAnalytics();
+  const settings = useCartActionSettings();
+  const isStoreUpdating = useCart(
+    (state) => state.pending.cost === true || state.revalidating === true,
+  );
+  const isCartUpdating = isStoreUpdating || customActionPending;
+  const { cost, discountCodes, checkoutUrl, appliedGiftCards } = cart;
 
   return (
     <section
       aria-labelledby="cart-summary"
-      className="shrink-0 border-border-subtle border-t flex flex-col gap-3 pt-3"
+      className="flex shrink-0 flex-col gap-3 border-border-subtle border-t pt-3"
     >
       <h2 id="cart-summary" className="sr-only">
         {t("cart.orderSummary")}
       </h2>
-
       <AppliedCartCodes
         className="justify-end gap-3"
         appliedGiftCards={appliedGiftCards}
         discountCodes={discountCodes}
-        cartRoute={cartRoute}
-        removingGiftCard={removingGiftCard}
-        onRemovingGiftCard={setRemovingGiftCard}
-        gcRemoveFetcher={gcRemoveFetcher}
-        removingDiscountCode={removingDiscountCode}
-        onRemovingDiscountCode={setRemovingDiscountCode}
-        dcRemoveFetcher={dcRemoveFetcher}
+        onPendingChange={onCustomActionPending}
       />
-
       <div className="flex items-center justify-between font-body text-base leading-[160%] tracking-[-0.16px] text-text">
         <span className="font-semibold">{t("cart.total")}</span>
-        {isCartUpdating ? (
-          <Skeleton className="h-4 w-20 rounded" />
-        ) : (
-          <div className="flex items-center gap-2">
-            {hasDiscount && (
-              <span className="font-normal line-through">
-                <Money data={subtotalBeforeDiscounts} />
-              </span>
-            )}
-            <span className="font-semibold">
-              {cost?.totalAmount?.amount ? (
-                <Money data={cost.totalAmount} />
-              ) : (
-                "-"
-              )}
-            </span>
-          </div>
-        )}
+        <span
+          className={cn(
+            "font-semibold transition-opacity",
+            isCartUpdating && "opacity-50",
+          )}
+        >
+          {cost.totalAmount.amount ? <Money data={cost.totalAmount} /> : "-"}
+        </span>
       </div>
-
       <p className="font-body text-sm leading-[160%] font-normal tracking-[-0.14px] text-text-subtle">
         {t("cart.shippingTaxesCheckout")}
       </p>
-
-      {(enableCartNote || enableDiscountCode || enableGiftCard) && (
-        <div className="flex flex-wrap items-center justify-end gap-x-2 font-body text-base leading-none font-normal tracking-[-0.16px] text-text">
-          {enableCartNote && (
-            <Dialog.Root>
-              <Dialog.Trigger asChild>
-                <button type="button" className="underline underline-offset-2">
-                  {cartNoteButtonText || t("cart.noteTitle")}
-                </button>
-              </Dialog.Trigger>
-              <NoteDialog cartNote={note} layout="aside" />
-            </Dialog.Root>
-          )}
-          {enableCartNote && (enableDiscountCode || enableGiftCard) && (
-            <span className="text-text-subtle">/</span>
-          )}
-          {enableDiscountCode && (
-            <Dialog.Root>
-              <Dialog.Trigger asChild>
-                <button type="button" className="underline underline-offset-2">
-                  {discountCodeButtonText || t("cart.discountCode")}
-                </button>
-              </Dialog.Trigger>
-              <DiscountDialog layout="aside" />
-            </Dialog.Root>
-          )}
-          {enableDiscountCode && enableGiftCard && (
-            <span className="text-text-subtle">/</span>
-          )}
-          {enableGiftCard && (
-            <Dialog.Root>
-              <Dialog.Trigger asChild>
-                <button type="button" className="underline underline-offset-2">
-                  {giftCardButtonText || t("cart.giftCard")}
-                </button>
-              </Dialog.Trigger>
-              <GiftCardDialog
-                appliedGiftCards={appliedGiftCards}
-                layout="aside"
-              />
-            </Dialog.Root>
-          )}
-        </div>
-      )}
-
-      {checkoutUrl && (
+      <CartActionLinks
+        cart={cart}
+        layout="aside"
+        settings={settings}
+        onPendingChange={onCustomActionPending}
+      />
+      {checkoutUrl ? (
         <div className="flex w-full gap-2.5">
           <Link
             to="/cart"
@@ -508,7 +328,6 @@ function CartAsideSummary({ cart }: { cart: CartWithOptimistic }) {
           </Link>
           <a
             href={checkoutUrl}
-            target="_self"
             className={cn(
               buttonVariants(),
               "min-w-0 flex-1 py-3 text-base leading-[160%] tracking-[-0.16px]",
@@ -517,128 +336,75 @@ function CartAsideSummary({ cart }: { cart: CartWithOptimistic }) {
             aria-disabled={isCartUpdating || undefined}
             aria-busy={isCartUpdating || undefined}
             tabIndex={isCartUpdating ? -1 : undefined}
-            onClick={(event) => {
-              if (isCartUpdating) {
-                event.preventDefault();
-                return;
-              }
-
-              publish(AnalyticsEvent.CUSTOM_EVENT, {
-                eventName: "checkout_started",
-              });
-            }}
+            onClick={(event) => handleCheckoutClick(event, isCartUpdating)}
           >
             {t("cart.checkout")}
           </a>
         </div>
-      )}
+      ) : null}
     </section>
   );
 }
 
-function AppliedCartCodes({
-  className,
-  appliedGiftCards,
-  discountCodes,
-  cartRoute,
-  removingGiftCard,
-  onRemovingGiftCard,
-  gcRemoveFetcher,
-  removingDiscountCode,
-  onRemovingDiscountCode,
-  dcRemoveFetcher,
+function CartActionLinks({
+  cart,
+  layout,
+  settings,
+  onPendingChange,
 }: {
-  className?: string;
-  appliedGiftCards: CartWithOptimistic["appliedGiftCards"];
-  discountCodes: CartWithOptimistic["discountCodes"];
-  cartRoute: string;
-  removingGiftCard: string | null;
-  onRemovingGiftCard: (code: string) => void;
-  gcRemoveFetcher: { state: string };
-  removingDiscountCode: string | null;
-  onRemovingDiscountCode: (code: string) => void;
-  dcRemoveFetcher: { state: string };
+  cart: CartWithOptimistic;
+  layout: CartLayout;
+  settings: ReturnType<typeof useCartActionSettings>;
+  onPendingChange: (pending: boolean) => void;
 }) {
   const { t } = useTranslation();
-  const applicableCodes = getApplicableCodes(discountCodes);
-
-  if (!(appliedGiftCards?.length > 0 || applicableCodes.length > 0)) {
+  const { enableCartNote, enableDiscountCode, enableGiftCard } = settings;
+  if (!(enableCartNote || enableDiscountCode || enableGiftCard)) {
     return null;
   }
 
   return (
-    <div className={cn("flex flex-wrap gap-2", className)}>
-      {appliedGiftCards?.map((giftCard) => {
-        const isGCRemoving =
-          gcRemoveFetcher.state !== "idle" &&
-          removingGiftCard === giftCard.lastCharacters;
-        return (
-          <div
-            key={giftCard.id}
-            className="flex items-center gap-2 rounded-lg bg-background-subtle-2 px-2 py-1 text-xs leading-none tracking-[0.24px] text-text-subtle [&>form]:flex"
-          >
-            <span>***{giftCard.lastCharacters}</span>
-            <CartForm
-              route={cartRoute}
-              action={CartForm.ACTIONS.GiftCardCodesRemove}
-              inputs={{ giftCardCodes: [giftCard.id] }}
-              fetcherKey="gift-card-remove"
-            >
-              <button
-                type="submit"
-                className="flex size-4 items-center justify-center"
-                aria-label={t("cart.removeGiftCard", {
-                  digits: giftCard.lastCharacters,
-                })}
-                onClick={() => onRemovingGiftCard(giftCard.lastCharacters)}
-              >
-                {isGCRemoving ? (
-                  <CircleNotchIcon size={12} className="animate-spin" />
-                ) : (
-                  <XIcon size={12} />
-                )}
-              </button>
-            </CartForm>
-          </div>
-        );
-      })}
-      {applicableCodes.map((discount) => {
-        const updatedCodes = (discountCodes || [])
-          .map((item) => item.code)
-          .filter((code) => code !== discount.code);
-        const isDCRemoving =
-          dcRemoveFetcher.state !== "idle" &&
-          removingDiscountCode === discount.code;
-        return (
-          <div
-            key={discount.code}
-            className="flex items-center gap-2 rounded-lg bg-background-subtle-2 px-2 py-1 text-xs leading-none tracking-[0.24px] text-text-subtle [&>form]:flex"
-          >
-            <span>{discount.code}</span>
-            <CartForm
-              route={cartRoute}
-              action={CartForm.ACTIONS.DiscountCodesUpdate}
-              inputs={{ discountCodes: updatedCodes }}
-              fetcherKey="discount-code-remove"
-            >
-              <button
-                type="submit"
-                className="flex size-4 items-center justify-center"
-                aria-label={t("cart.removeDiscountCode", {
-                  code: discount.code,
-                })}
-                onClick={() => onRemovingDiscountCode(discount.code)}
-              >
-                {isDCRemoving ? (
-                  <CircleNotchIcon size={12} className="animate-spin" />
-                ) : (
-                  <XIcon size={12} />
-                )}
-              </button>
-            </CartForm>
-          </div>
-        );
-      })}
+    <div className="flex flex-wrap items-center justify-end gap-x-2 font-body text-base leading-none font-normal tracking-[-0.16px] text-text">
+      {enableCartNote ? (
+        <Dialog.Root>
+          <Dialog.Trigger asChild>
+            <button type="button" className="underline underline-offset-2">
+              {settings.cartNoteButtonText || t("cart.noteTitle")}
+            </button>
+          </Dialog.Trigger>
+          <NoteDialog cartNote={cart.note} layout={layout} />
+        </Dialog.Root>
+      ) : null}
+      {enableCartNote && (enableDiscountCode || enableGiftCard) ? (
+        <span className="text-text-subtle">/</span>
+      ) : null}
+      {enableDiscountCode ? (
+        <Dialog.Root>
+          <Dialog.Trigger asChild>
+            <button type="button" className="underline underline-offset-2">
+              {settings.discountCodeButtonText || t("cart.discountCode")}
+            </button>
+          </Dialog.Trigger>
+          <DiscountDialog layout={layout} />
+        </Dialog.Root>
+      ) : null}
+      {enableDiscountCode && enableGiftCard ? (
+        <span className="text-text-subtle">/</span>
+      ) : null}
+      {enableGiftCard ? (
+        <Dialog.Root>
+          <Dialog.Trigger asChild>
+            <button type="button" className="underline underline-offset-2">
+              {settings.giftCardButtonText || t("cart.giftCard")}
+            </button>
+          </Dialog.Trigger>
+          <GiftCardDialog
+            appliedGiftCards={cart.appliedGiftCards}
+            layout={layout}
+            onPendingChange={onPendingChange}
+          />
+        </Dialog.Root>
+      ) : null}
     </div>
   );
 }
@@ -646,66 +412,241 @@ function AppliedCartCodes({
 function PageCartCodeForm({
   enabled,
   label,
-  code,
-  onCodeChange,
-  onSubmit,
-  isSubmitting,
-  submissionComplete,
-  applied,
-  appliedCodeType,
+  allowDiscountCode,
+  allowGiftCard,
+  onPendingChange,
 }: {
   enabled?: boolean;
   label?: string;
-  code: string;
-  onCodeChange: (value: string) => void;
-  onSubmit: (event: SyntheticEvent<HTMLFormElement>) => void;
-  isSubmitting: boolean;
-  submissionComplete: boolean;
-  applied: boolean;
-  appliedCodeType?: "discount" | "gift-card";
+  allowDiscountCode: boolean;
+  allowGiftCard: boolean;
+  onPendingChange: (pending: boolean) => void;
 }) {
   const { t } = useTranslation();
+  const { pathPrefix } = useLocale();
+  const { refresh } = useCartActions();
+  const { pathname, search } = useLocation();
+  const [code, setCode] = useState("");
+  const [status, setStatus] = useState<
+    "idle" | "loading" | "discount" | "gift-card" | "error"
+  >("idle");
+  const cartCodesPath = getLocalizedCartPath(pathPrefix, CART_CODES_PATH);
+
   if (!enabled) {
     return null;
   }
 
+  async function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const cartCode = code.trim();
+    if (!cartCode) {
+      return;
+    }
+
+    setStatus("loading");
+    onPendingChange(true);
+    try {
+      const response = await fetch(cartCodesPath, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          code: cartCode,
+          allowDiscountCode,
+          allowGiftCard,
+        }),
+      });
+      const result = (await response.json().catch((): null => null)) as {
+        codeApplied?: boolean;
+        codeType?: "discount" | "gift-card";
+      } | null;
+      if (response.ok && result) {
+        refresh();
+      }
+      setStatus(
+        response.ok && result?.codeApplied && result.codeType
+          ? result.codeType
+          : "error",
+      );
+    } catch {
+      setStatus("error");
+    } finally {
+      onPendingChange(false);
+    }
+  }
+
   return (
-    <form className="flex flex-col gap-2" onSubmit={onSubmit}>
+    <form
+      method="post"
+      action={cartCodesPath}
+      className="flex flex-col gap-2"
+      onSubmit={handleSubmit}
+    >
+      <input
+        type="hidden"
+        name="allowDiscountCode"
+        value={String(allowDiscountCode)}
+      />
+      <input type="hidden" name="allowGiftCard" value={String(allowGiftCard)} />
+      <input type="hidden" name="redirectTo" value={pathname + search} />
       <label
         htmlFor="cart-code"
         className="font-body text-sm leading-none font-normal tracking-[-0.14px] text-text-subtle"
       >
         {label || t("cart.code")}
       </label>
-      <div className="flex gap-2">
+      <div className="flex w-full gap-2">
         <Input
           id="cart-code"
           name="code"
           value={code}
-          onChange={(event) => onCodeChange(event.target.value)}
+          onChange={(event) => {
+            setCode(event.target.value);
+            setStatus("idle");
+          }}
           placeholder={t("cart.enterCode")}
           className="min-w-0 flex-1 rounded-xl border-border bg-background font-body text-sm leading-none font-normal tracking-[-0.14px] text-text-subtle placeholder:text-text-subtle"
+          required
         />
         <Button
           type="submit"
-          disabled={!code.trim() || isSubmitting}
+          disabled={!code.trim() || status === "loading"}
+          loading={status === "loading"}
           className="text-base leading-[160%] tracking-[-0.16px]"
         >
           {t("cart.apply")}
         </Button>
       </div>
-      {submissionComplete &&
-        (applied ? (
-          <CartActionBanner variant="success">
-            {appliedCodeType === "gift-card"
-              ? t("cart.giftCardApplied")
-              : t("cart.discountApplied")}
-          </CartActionBanner>
-        ) : (
-          <CartActionBanner variant="error">
-            {t("cart.invalidCode")}
-          </CartActionBanner>
-        ))}
+      {status === "discount" || status === "gift-card" ? (
+        <CartActionBanner variant="success">
+          {status === "gift-card"
+            ? t("cart.giftCardApplied")
+            : t("cart.discountApplied")}
+        </CartActionBanner>
+      ) : null}
+      {status === "error" ? (
+        <CartActionBanner variant="error">
+          {t("cart.invalidCode")}
+        </CartActionBanner>
+      ) : null}
     </form>
+  );
+}
+
+function AppliedCartCodes({
+  className,
+  appliedGiftCards,
+  discountCodes,
+  onPendingChange,
+}: {
+  className?: string;
+  appliedGiftCards: CartWithOptimistic["appliedGiftCards"];
+  discountCodes: CartWithOptimistic["discountCodes"];
+  onPendingChange: (pending: boolean) => void;
+}) {
+  const giftCards = appliedGiftCards ?? [];
+  const applicableCodes = (discountCodes ?? []).filter(
+    (discount) => discount.applicable,
+  );
+  if (!(giftCards.length || applicableCodes.length)) {
+    return null;
+  }
+
+  return (
+    <div className={cn("flex flex-wrap gap-2", className)}>
+      {giftCards.map((giftCard) => (
+        <GiftCardChip
+          key={giftCard.id}
+          giftCard={giftCard}
+          onPendingChange={onPendingChange}
+        />
+      ))}
+      {applicableCodes.map((discount) => (
+        <DiscountCodeChip key={discount.code} code={discount.code} />
+      ))}
+    </div>
+  );
+}
+
+function DiscountCodeChip({ code }: { code: string }) {
+  const { t } = useTranslation();
+  const { formProps, register } = useCartForm();
+  const pending = useCart((state) => state.pending.discountCodes.has(code));
+  return (
+    <div className="flex items-center gap-2 rounded-lg bg-background-subtle-2 px-2 py-1 text-xs leading-none tracking-[0.24px] text-text-subtle [&>form]:flex">
+      <span>{code}</span>
+      <form {...formProps()}>
+        <input type="hidden" {...register("discountCode", { value: code })} />
+        <button
+          type="submit"
+          {...register("discount-remove")}
+          className="flex size-4 items-center justify-center"
+          aria-label={t("cart.removeDiscountCode", { code })}
+        >
+          {pending ? (
+            <CircleNotchIcon size={12} className="animate-spin" />
+          ) : (
+            <XIcon size={12} />
+          )}
+        </button>
+      </form>
+    </div>
+  );
+}
+
+function GiftCardChip({
+  giftCard,
+  onPendingChange,
+}: {
+  giftCard: CartWithOptimistic["appliedGiftCards"][number];
+  onPendingChange: (pending: boolean) => void;
+}) {
+  const { t } = useTranslation();
+  const { pathPrefix } = useLocale();
+  const { refresh } = useCartActions();
+  const { pathname, search } = useLocation();
+  const [removing, setRemoving] = useState(false);
+  const giftCardsPath = getLocalizedCartPath(pathPrefix, CART_GIFT_CARDS_PATH);
+
+  async function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setRemoving(true);
+    onPendingChange(true);
+    try {
+      const errors = await postGiftCards(giftCardsPath, {
+        intent: "remove",
+        appliedGiftCardIds: [giftCard.id],
+      });
+      if (errors.length === 0) {
+        refresh();
+      }
+    } finally {
+      setRemoving(false);
+      onPendingChange(false);
+    }
+  }
+
+  return (
+    <div className="flex items-center gap-2 rounded-lg bg-background-subtle-2 px-2 py-1 text-xs leading-none tracking-[0.24px] text-text-subtle [&>form]:flex">
+      <span>***{giftCard.lastCharacters}</span>
+      <form method="post" action={giftCardsPath} onSubmit={handleSubmit}>
+        <input type="hidden" name="intent" value="remove" />
+        <input type="hidden" name="appliedGiftCardIds" value={giftCard.id} />
+        <input type="hidden" name="redirectTo" value={pathname + search} />
+        <button
+          type="submit"
+          className="flex size-4 items-center justify-center"
+          aria-label={t("cart.removeGiftCard", {
+            digits: giftCard.lastCharacters,
+          })}
+          disabled={removing}
+        >
+          {removing ? (
+            <CircleNotchIcon size={12} className="animate-spin" />
+          ) : (
+            <XIcon size={12} />
+          )}
+        </button>
+      </form>
+    </div>
   );
 }

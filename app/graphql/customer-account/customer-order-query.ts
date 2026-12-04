@@ -1,5 +1,7 @@
+import { gql } from "@shopify/hydrogen/customer-account";
+
 // NOTE: https://shopify.dev/docs/api/customer/latest/queries/order
-export const CUSTOMER_ORDER_QUERY = `#graphql
+export const CUSTOMER_ORDER_QUERY = gql(`
   fragment OrderMoney on MoneyV2 {
     amount
     currencyCode
@@ -80,8 +82,9 @@ export const CUSTOMER_ORDER_QUERY = `#graphql
   query Order($orderId: ID!) {
     order(id: $orderId) {
       ... on Order {
+        __typename
         ...Order
       }
     }
   }
-` as const;
+`);

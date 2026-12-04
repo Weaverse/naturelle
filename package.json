@@ -1,6 +1,6 @@
 {
   "name": "@weaverse/naturelle",
-  "version": "2026.11.30",
+  "version": "2026.12.1",
   "description": "A beauty-focused Shopify storefront built with Hydrogen and Weaverse",
   "keywords": [
     "shopify",
@@ -26,15 +26,15 @@
     "url": "https://github.com/weaverse/naturelle/issues"
   },
   "scripts": {
-    "build": "shopify hydrogen build --codegen",
-    "dev": "react-router typegen && shopify hydrogen dev --codegen --port 3456",
-    "dev:ca": "shopify hydrogen dev --codegen --port 3456 --customer-account-push",
-    "preview": "shopify hydrogen preview --build",
-    "start": "shopify hydrogen preview",
-    "typecheck": "tsc --noEmit",
-    "test": "node --test tests/*.unit.test.ts",
-    "routes-check": "shopify hydrogen check routes",
-    "codegen": "shopify hydrogen codegen",
+    "build": "react-router build",
+    "dev": "hydrogen skills check --mode=warn && vite dev --port 3456",
+    "dev:https": "hydrogen skills check --mode=warn && vite dev --port 3456",
+    "preview": "react-router build && vite preview --port 3456",
+    "start": "vite preview --port 3456",
+    "typecheck": "react-router typegen && tsc --noEmit && hydrogen gql check --fail-on-warn",
+    "postinstall": "node scripts/patch-mini-oxygen.mjs",
+    "pretest": "node scripts/patch-mini-oxygen.mjs",
+    "test": "node --test tests/*.unit.test.ts tests/*.unit.test.mjs",
     "hydrogen": "shopify hydrogen",
     "clean": "rm -rf dist node_modules .shopify .react-router",
     "e2e": "npx playwright test",
@@ -55,7 +55,6 @@
     "@fontsource/belleza": "^5.3.0",
     "@fontsource/cormorant": "^5.3.0",
     "@fontsource/playfair-display": "^5.3.0",
-    "@graphql-codegen/cli": "7.4.6",
     "@headlessui/react": "2.2.0",
     "@phosphor-icons/react": "2.1.10",
     "@radix-ui/react-accordion": "1.2.20",
@@ -71,11 +70,11 @@
     "@radix-ui/react-slider": "1.4.7",
     "@radix-ui/react-tooltip": "1.2.16",
     "@radix-ui/react-visually-hidden": "1.2.11",
-    "@react-router/dev": "7.16.0",
-    "@react-router/fs-routes": "7.16.0",
-    "@shopify/hydrogen": "~2026.4.5",
+    "@react-router/dev": "7.18.6",
+    "@react-router/fs-routes": "7.18.6",
+    "@shopify/hydrogen": "2026.10.4",
     "@tailwindcss/vite": "^4.3.3",
-    "@weaverse/hydrogen": "^5.24.1",
+    "@weaverse/hydrogen": "6.7.0",
     "class-variance-authority": "0.7.1",
     "clsx": "2.1.1",
     "colord": "2.10.0",
@@ -87,7 +86,7 @@
     "react-dom": "19.2.8",
     "react-intersection-observer": "11.0.0",
     "react-player": "^3.4.0",
-    "react-router": "7.16.0",
+    "react-router": "7.18.6",
     "react-use": "17.6.1",
     "schema-dts": "2.0.0",
     "swiper": "^14.1.0",
@@ -99,14 +98,15 @@
   "devDependencies": {
     "@cloudflare/vite-plugin": "^1.54.3",
     "@playwright/test": "1.62.1",
-    "@shopify/cli": "4.6.1",
-    "@shopify/hydrogen-codegen": "0.3.3",
-    "@shopify/mini-oxygen": "4.2.3",
+    "@shopify/cli": "5.1.0",
+    "@shopify/mini-oxygen": "4.4.0",
     "@shopify/oxygen-workers-types": "4.2.0",
     "@tailwindcss/typography": "0.5.20",
     "@total-typescript/ts-reset": "0.6.1",
+    "@types/node": "22.20.5",
     "@types/react": "19.2.18",
     "@types/react-dom": "19.2.4",
+    "gql.tada": "1.11.5",
     "tailwindcss": "^4.3.3",
     "typescript": "^6.0.3",
     "vite": "8.2.1",
@@ -123,7 +123,10 @@
         "qs": "6.16.1"
       },
       "miniflare": {
-        "undici": "6.29.1"
+        "undici": "6.29.1",
+        "youch": {
+          "cookie": "0.7.2"
+        }
       },
       "undici": "7.30.1"
     },
@@ -136,9 +139,6 @@
     "source-map-js": "1.2.2",
     "sync-fetch": "0.6.0",
     "ws": "8.21.3",
-    "yaml": "2.8.3",
-    "youch@3.2.3": {
-      "cookie": "0.7.2"
-    }
+    "yaml": "2.8.3"
   }
 }

@@ -1,4 +1,4 @@
-import { useTranslation } from "@weaverse/hydrogen";
+import { useTranslation } from "@weaverse/hydrogen/react-router";
 import clsx from "clsx";
 import { Input } from "~/components/input";
 import { useQuantityDraft } from "~/hooks/use-quantity-draft";

@@ -1,4 +1,7 @@
-import { IMAGES_PLACEHOLDERS, useTranslation } from "@weaverse/hydrogen";
+import {
+  IMAGES_PLACEHOLDERS,
+  useTranslation,
+} from "@weaverse/hydrogen/react-router";
 import { Image } from "~/components/image";
 import { useRootLoaderData } from "~/root";
 import { DEFAULT_LOCALE } from "~/utils/const";

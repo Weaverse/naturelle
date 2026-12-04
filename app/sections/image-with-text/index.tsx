@@ -1,4 +1,4 @@
-import { createSchema } from "@weaverse/hydrogen";
+import { createSchema } from "@weaverse/hydrogen/react-router";
 import type { CSSProperties, RefObject } from "react";
 import { backgroundInputs } from "~/components/background-image";
 import { layoutInputs, Section, type SectionProps } from "~/components/section";
@@ -44,9 +44,7 @@ export default ImageWithText;
 export const schema = createSchema({
   type: "image-with-text",
   title: "Image with text",
-  enabledOn: {
-    groups: ["body"],
-  },
+  enabled: ({ group }) => group === "body",
   settings: [
     {
       group: "Layout",

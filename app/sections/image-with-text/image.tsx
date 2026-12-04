@@ -1,10 +1,10 @@
-import { Image } from "@shopify/hydrogen";
+import { ShopifyImage as Image } from "~/components/shopify-image";
 import {
   createSchema,
-  type HydrogenComponentProps,
+  type WeaverseComponentProps,
   IMAGES_PLACEHOLDERS,
   type WeaverseImage,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import type { VariantProps } from "class-variance-authority";
 import { cva } from "class-variance-authority";
 import type { RefObject } from "react";
@@ -60,7 +60,7 @@ interface ImageWithTextImageProps
   extends
     VariantProps<typeof wrapperVariants>,
     VariantProps<typeof imageVariants>,
-    HydrogenComponentProps {
+    WeaverseComponentProps {
   image: WeaverseImage | string;
   aspectRatio: "adapt" | "1/1" | "4/3" | "3/4" | "16/9";
 }

@@ -1,16 +1,16 @@
 import {
   createSchema,
-  type HydrogenComponentProps,
+  type WeaverseComponentProps,
   IMAGES_PLACEHOLDERS,
   useTranslation,
   type WeaverseImage,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import { IconFooterInstagram } from "~/components/icon";
 import { Image } from "~/components/image";
 import { Link } from "~/components/link";
 import { sectionImage } from "~/utils/section-placeholder";
 
-interface InstagramItemProps extends HydrogenComponentProps {
+interface InstagramItemProps extends WeaverseComponentProps {
   image?: WeaverseImage | string;
   link?: string;
   ref?: React.Ref<HTMLDivElement>;

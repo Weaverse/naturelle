@@ -1,4 +1,4 @@
-import { useTranslation } from "@weaverse/hydrogen";
+import { useTranslation } from "@weaverse/hydrogen/react-router";
 import { type ReactNode, useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import {

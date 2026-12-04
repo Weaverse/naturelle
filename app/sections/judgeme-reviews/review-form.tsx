@@ -1,4 +1,4 @@
-import { useTranslation } from "@weaverse/hydrogen";
+import { useTranslation } from "@weaverse/hydrogen/react-router";
 import { type SyntheticEvent, useId, useRef, useState } from "react";
 import { useLoaderData } from "react-router";
 import { Button } from "~/components/button";

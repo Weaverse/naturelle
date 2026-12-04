@@ -1,17 +1,13 @@
-import type { CartApiQueryFragment } from "storefront-api.generated";
+import type { CartData, CartLineData } from "./cart-store";
 
 export type CartLayout = "page" | "aside";
 
-export type CartLine = CartApiQueryFragment["lines"]["nodes"][number] & {
-  isOptimistic?: boolean;
-};
+export type CartLine = CartLineData;
 
-export type CartWithOptimistic = CartApiQueryFragment & {
-  isOptimistic?: boolean;
-};
+export type CartWithOptimistic = CartData;
 
 export type CartMutationResponse = {
-  cart?: CartApiQueryFragment | null;
+  cart?: CartData | null;
   errors?: { message?: string }[];
   userErrors?: {
     code?: string | null;

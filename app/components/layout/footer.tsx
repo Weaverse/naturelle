@@ -1,5 +1,8 @@
 import { Disclosure } from "@headlessui/react";
-import { useThemeSettings, useTranslation } from "@weaverse/hydrogen";
+import {
+  useThemeSettings,
+  useTranslation,
+} from "@weaverse/hydrogen/react-router";
 import { cva } from "class-variance-authority";
 import type React from "react";
 import { useEffect, useRef } from "react";

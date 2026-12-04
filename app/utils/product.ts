@@ -1,9 +1,11 @@
-import type { MappedProductOptions, Storefront } from "@shopify/hydrogen";
 import type { MoneyV2 } from "@shopify/hydrogen/storefront-api-types";
+import type { Storefront } from "~/.server/storefront";
 import { PRODUCT_QUERY, VARIANTS_QUERY } from "~/graphql/queries";
+import { CACHE_DEFAULT } from "~/utils/cache";
+import { unwrapStorefront } from "~/utils/storefront";
 
 export function hasOnlyDefaultVariant(
-  productOptions: MappedProductOptions[] = [],
+  productOptions: { name: string; optionValues: { name: string }[] }[] = [],
 ) {
   if (productOptions.length === 1) {
     const option = productOptions[0];
@@ -45,23 +47,23 @@ export const getProductData = async (
   handle: string,
   metafield: string,
 ) => {
-  const { shop, product } = await storefront.query(PRODUCT_QUERY, {
-    variables: {
-      handle: handle,
-      selectedOptions: [],
-      namespace: metafield.split(".")[0],
-      key: metafield.split(".")[1],
-      country: storefront.i18n.country,
-      language: storefront.i18n.language,
-    },
-  });
-  const variants = await storefront.query(VARIANTS_QUERY, {
-    variables: {
-      handle: handle,
-      country: storefront.i18n.country,
-      language: storefront.i18n.language,
-    },
-  });
+  const { shop, product } = unwrapStorefront(
+    await storefront.graphql(PRODUCT_QUERY, {
+      variables: {
+        handle,
+        selectedOptions: [],
+        namespace: metafield.split(".")[0],
+        key: metafield.split(".")[1],
+      },
+      cache: CACHE_DEFAULT,
+    }),
+  );
+  const variants = unwrapStorefront(
+    await storefront.graphql(VARIANTS_QUERY, {
+      variables: { handle },
+      cache: CACHE_DEFAULT,
+    }),
+  );
   return {
     variants,
     product,

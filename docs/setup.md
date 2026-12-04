@@ -169,7 +169,7 @@ need the additional variables described below.
 | `PUBLIC_CHECKOUT_DOMAIN` | For checkout/consent | Public identifier | `<store>.myshopify.com` | Checkout domain from the same connected storefront. Usually provisioned by Hydrogen. |
 | `PUBLIC_STOREFRONT_ID` | For complete analytics | Public identifier | `<hydrogen-storefront-id>` | Numeric Hydrogen storefront ID used by Shopify analytics. |
 | `PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID` | For `/account` | Public client ID | `<customer-account-client-id>` | Customer Account API settings in the Hydrogen/Headless channel. |
-| `SHOP_ID` | For customer accounts | Public identifier | `<shop-id>` | Shopify shop identifier used by Hydrogen's Customer Account client. |
+| `SHOP_ID` | For customer accounts | Public identifier | `<numeric-shop-id>` | Numeric Shopify shop ID (digits only), not a Shop GID or domain. |
 | `PUBLIC_GOOGLE_GTM_ID` | No | Public identifier | `GTM-XXXXXXX` | Optional Google Tag Manager container ID. |
 
 Shopify CLI may also pull `PUBLIC_CUSTOMER_ACCOUNT_API_URL` because it is a

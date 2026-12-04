@@ -1,10 +1,5 @@
-import {
-  AnalyticsPageType,
-  getSeoMeta,
-  type SeoConfig,
-  type ShopifyAnalyticsProduct,
-} from "@shopify/hydrogen";
-import { getSelectedProductOptions } from "@weaverse/hydrogen";
+import type { ProductPayload } from "@shopify/hydrogen";
+import { getSelectedProductOptions } from "@weaverse/hydrogen/react-router";
 import { useEffect } from "react";
 import {
   type LoaderFunctionArgs,
@@ -24,11 +19,14 @@ import {
   RECOMMENDED_PRODUCTS_QUERY,
   VARIANTS_QUERY,
 } from "~/graphql/queries";
-import type { Storefront } from "~/types/type-locale";
-import { routeHeaders } from "~/utils/cache";
+import type { Storefront } from "~/.server/storefront";
+import { CACHE_DEFAULT, routeHeaders } from "~/utils/cache";
 import { getJudgemeReviews } from "~/utils/judgeme";
 import { skipRevalidationForCartActions } from "~/utils/revalidation";
+import { getSeoMeta, type SeoConfig } from "~/utils/seo-meta";
+import { unwrapStorefront } from "~/utils/storefront";
 import { WeaverseContent } from "~/weaverse";
+import { ProductView } from "~/components/root/analytics-views";
 
 export const headers = routeHeaders;
 export const shouldRevalidate = skipRevalidationForCartActions;
@@ -44,23 +42,23 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
 
   const [shopAndProduct, variants, weaverseData, judgemeReviews] =
     await Promise.all([
-      context.storefront.query(PRODUCT_QUERY, {
-        variables: {
-          handle: handle,
-          selectedOptions,
-          namespace: metafield.split(".")[0],
-          key: metafield.split(".")[1],
-          country: context.storefront.i18n.country,
-          language: context.storefront.i18n.language,
-        },
-      }),
-      context.storefront.query(VARIANTS_QUERY, {
-        variables: {
-          handle: handle,
-          country: context.storefront.i18n.country,
-          language: context.storefront.i18n.language,
-        },
-      }),
+      context.storefront
+        .graphql(PRODUCT_QUERY, {
+          variables: {
+            handle,
+            selectedOptions,
+            namespace: metafield.split(".")[0],
+            key: metafield.split(".")[1],
+          },
+          cache: CACHE_DEFAULT,
+        })
+        .then(unwrapStorefront),
+      context.storefront
+        .graphql(VARIANTS_QUERY, {
+          variables: { handle },
+          cache: CACHE_DEFAULT,
+        })
+        .then(unwrapStorefront),
       context.weaverse.loadPage({
         type: "PRODUCT",
         handle: handle,
@@ -96,13 +94,16 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
   const firstVariant = product.variants.nodes[0];
   const selectedVariant = product.selectedVariant ?? firstVariant;
 
-  const productAnalytics: ShopifyAnalyticsProduct = {
-    productGid: product.id,
-    variantGid: selectedVariant.id,
-    name: product.title,
-    variantName: selectedVariant.title,
-    brand: product.vendor,
-    price: selectedVariant.price.amount,
+  const productAnalytics: ProductPayload = {
+    id: product.id,
+    variantId: selectedVariant.id,
+    title: product.title,
+    variantTitle: selectedVariant.title,
+    vendor: product.vendor,
+    price: selectedVariant.price,
+    quantity: 1,
+    sku: selectedVariant.sku,
+    productType: product.productType,
   };
 
   const seo = seoPayload.product({
@@ -118,10 +119,7 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
     storeDomain: shop.primaryDomain.url,
     recommended,
     analytics: {
-      pageType: AnalyticsPageType.product,
-      resourceId: product.id,
       products: [productAnalytics],
-      totalValue: Number.parseFloat(selectedVariant.price.amount),
     },
     seo,
     weaverseData,
@@ -131,7 +129,7 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
 
 export type ProductLoaderType = typeof loader;
 
-export const meta: MetaFunction<typeof loader> = ({ data: loaderData }) => {
+export const meta: MetaFunction<typeof loader> = ({ loaderData }) => {
   return getSeoMeta(loaderData?.seo as SeoConfig);
 };
 
@@ -161,18 +159,24 @@ let useApplyFirstVariant = () => {
 
 export default function Product() {
   useApplyFirstVariant();
-  return <WeaverseContent />;
+  const { analytics } = useLoaderData<typeof loader>();
+  return (
+    <>
+      <ProductView products={analytics.products} />
+      <WeaverseContent />
+    </>
+  );
 }
 
 async function getRecommendedProducts(
   storefront: Storefront,
   productId: string,
 ) {
-  const products = await storefront.query<ProductRecommendationsQuery>(
-    RECOMMENDED_PRODUCTS_QUERY,
-    {
+  const products = unwrapStorefront<ProductRecommendationsQuery>(
+    await storefront.graphql(RECOMMENDED_PRODUCTS_QUERY, {
       variables: { productId, count: 12 },
-    },
+      cache: CACHE_DEFAULT,
+    }),
   );
 
   invariant(products, "No data returned from Shopify API");

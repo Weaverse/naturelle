@@ -1,5 +1,5 @@
-import { Pagination } from "@shopify/hydrogen";
 import type { ReactNode } from "react";
+import { Pagination } from "~/components/pagination";
 
 type ProductListingPaginationLink = React.ComponentType<{
   className?: string;

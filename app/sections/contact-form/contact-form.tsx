@@ -1,10 +1,10 @@
 import {
   createSchema,
-  type HydrogenComponentProps,
+  type WeaverseComponentProps,
   IMAGES_PLACEHOLDERS,
   useTranslation,
   type WeaverseImage,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import clsx from "clsx";
 import { type CSSProperties, type RefObject, useState } from "react";
 import { useFetcher } from "react-router";
@@ -17,7 +17,7 @@ import { cn } from "~/utils/cn";
 import { usePrefixPathWithLocale } from "~/utils/locale";
 import { sectionImage } from "~/utils/section-placeholder";
 
-interface ContactFormProps extends HydrogenComponentProps {
+interface ContactFormProps extends WeaverseComponentProps {
   backgroundColor?: string;
   contactImage?: WeaverseImage | string;
   showImage?: boolean;
@@ -281,9 +281,7 @@ export const schema = createSchema({
   type: "contact-us",
   title: "Contact Us",
   limit: 1,
-  enabledOn: {
-    pages: ["INDEX", "PAGE"],
-  },
+  enabled: ({ page }) => ["INDEX", "PAGE"].includes(page.type),
   settings: [
     {
       group: "Image",

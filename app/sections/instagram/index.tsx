@@ -1,9 +1,9 @@
-import type { HydrogenComponentProps } from "@weaverse/hydrogen";
+import type { WeaverseComponentProps } from "@weaverse/hydrogen/react-router";
 import {
   createSchema,
   useChildInstances,
   useTranslation,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import clsx from "clsx";
 import React, { type CSSProperties, type RefObject, useState } from "react";
 import { Autoplay } from "swiper/modules";
@@ -27,7 +27,7 @@ type InstagramData = {
   visibleOnMobile: boolean;
 };
 
-type InstagramProps = HydrogenComponentProps & InstagramData;
+type InstagramProps = WeaverseComponentProps & InstagramData;
 
 let widthClasses: Record<string, string> = {
   full: "",

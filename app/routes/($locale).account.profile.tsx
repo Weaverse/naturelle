@@ -1,6 +1,5 @@
 import type { CustomerUpdateInput } from "@shopify/hydrogen/customer-account-api-types";
-import { useTranslation } from "@weaverse/hydrogen";
-import type { CustomerFragment } from "customer-account-api.generated";
+import { useTranslation } from "@weaverse/hydrogen/react-router";
 import {
   type ActionFunctionArgs,
   Form,
@@ -12,6 +11,7 @@ import {
   useOutletContext,
 } from "react-router";
 import { CUSTOMER_UPDATE_MUTATION } from "~/graphql/customer-account/customer-update-mutation";
+import type { CustomerFragment } from "~/types/customer-account";
 
 export type ActionResponse = {
   error: string | null;
@@ -50,7 +50,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
     }
 
     // update customer and possibly password
-    const { data, errors } = await customerAccount.mutate(
+    const { data, errors } = await customerAccount.graphql(
       CUSTOMER_UPDATE_MUTATION,
       {
         variables: {

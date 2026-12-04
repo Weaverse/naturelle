@@ -1,23 +1,25 @@
-import type { HydrogenSession } from "@shopify/hydrogen";
+import type { WritableCustomerSessionManager } from "@shopify/hydrogen/customer-account";
 import {
   createCookieSessionStorage,
   type Session,
   type SessionStorage,
 } from "react-router";
 
-/**
- * This is a custom session implementation for your Hydrogen shop.
- * Feel free to customize it to your needs, add helper methods, or
- * swap out the cookie-based implementation with something else!
- */
-export class AppSession implements HydrogenSession {
+/** Signed cookie session used by Hydrogen's Customer Account handlers. */
+export class AppSession implements WritableCustomerSessionManager {
   isPending = false;
-  readonly #sessionStorage;
+  readonly #sessionStorage: SessionStorage;
   readonly #session;
+  readonly #origin: string;
 
-  constructor(sessionStorage: SessionStorage, session: Session) {
+  constructor(
+    sessionStorage: SessionStorage,
+    session: Session,
+    origin: string,
+  ) {
     this.#sessionStorage = sessionStorage;
     this.#session = session;
+    this.#origin = origin;
   }
 
   static async init(request: Request, secrets: string[]) {
@@ -27,6 +29,7 @@ export class AppSession implements HydrogenSession {
         httpOnly: true,
         path: "/",
         sameSite: "lax",
+        secure: new URL(request.url).protocol === "https:",
         secrets,
       },
     });
@@ -35,37 +38,34 @@ export class AppSession implements HydrogenSession {
       .getSession(request.headers.get("Cookie"))
       .catch(() => storage.getSession());
 
-    return new AppSession(storage, session);
+    return new AppSession(storage, session, new URL(request.url).origin);
   }
 
-  get has() {
-    return this.#session.has;
+  getSessionOrigin() {
+    return this.#origin;
   }
 
-  get get() {
-    return this.#session.get;
+  getSessionItem(key: string) {
+    return this.#session.get(key);
   }
 
-  get flash() {
-    return this.#session.flash;
-  }
-
-  get unset() {
+  removeSessionItem(key: string) {
     this.isPending = true;
-    return this.#session.unset;
+    this.#session.unset(key);
   }
 
-  get set() {
+  setSessionItem(key: string, value: unknown) {
     this.isPending = true;
-    return this.#session.set;
+    this.#session.set(key, value);
   }
 
-  destroy() {
-    return this.#sessionStorage.destroySession(this.#session);
-  }
-
-  commit() {
+  async commit() {
+    if (!this.isPending) {
+      return;
+    }
     this.isPending = false;
-    return this.#sessionStorage.commitSession(this.#session);
+    return {
+      "Set-Cookie": await this.#sessionStorage.commitSession(this.#session),
+    };
   }
 }

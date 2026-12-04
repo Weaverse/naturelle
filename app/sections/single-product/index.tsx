@@ -1,11 +1,11 @@
-import { Money, ShopPayButton } from "@shopify/hydrogen";
+import { Money } from "~/components/money";
 import {
-  type ComponentLoaderArgs,
+  type WeaverseComponentLoaderArgs,
   createSchema,
-  type HydrogenComponentProps,
+  type WeaverseComponentProps,
   useTranslation,
   type WeaverseProduct,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import clsx from "clsx";
 import type { RefObject } from "react";
 import { useLoaderData } from "react-router";
@@ -17,6 +17,7 @@ import type {
 import { Link } from "~/components/link";
 import { AddToCartButton } from "~/components/product/add-to-cart-button";
 import { BackInStockForm } from "~/components/product/back-in-stock-form";
+import { ProductShopPayButton } from "~/components/product/product-shop-pay-button";
 import { SellingPlanPrice } from "~/components/product/selling-plan-price";
 import { SellingPlanSelector } from "~/components/product/selling-plan-selector";
 import { ProductDetail } from "~/components/product-form/product-detail";
@@ -27,7 +28,9 @@ import { Text } from "~/components/text";
 import { PRODUCT_QUERY, VARIANTS_QUERY } from "~/graphql/queries";
 import { useSellingPlanSelection } from "~/hooks/use-selling-plan";
 import type { ProductLoaderType } from "~/routes/($locale).products.$handle";
+import { CACHE_DEFAULT } from "~/utils/cache";
 import { getExcerpt } from "~/utils/misc";
+import { unwrapStorefront } from "~/utils/storefront";
 import { useProductFormState } from "../../components/product-form/pdp-form";
 import { ProductPlaceholder } from "../../components/product-form/placeholder";
 import { ProductMedia } from "../../components/product-form/product-media";
@@ -53,7 +56,7 @@ interface SingleProductData extends SectionProps {
   enableZoom: boolean;
 }
 
-type SingleProductProps = HydrogenComponentProps<
+type SingleProductProps = WeaverseComponentProps<
   Awaited<ReturnType<typeof loader>>
 > &
   SingleProductData;
@@ -244,18 +247,18 @@ let SingleProduct = ({
                 </div>
                 {selectedVariant?.availableForSale &&
                   !selectedSellingPlanId && (
-                    <div data-motion="fade-up" className="col-span-2">
-                      <ShopPayButton
-                        width="100%"
-                        variantIdsAndQuantities={[
-                          {
-                            id: selectedVariant?.id,
-                            quantity,
-                          },
-                        ]}
-                        storeDomain={storeDomain}
-                      />
-                    </div>
+                    <ProductShopPayButton
+                      className="col-span-2"
+                      data-motion="fade-up"
+                      disabled={isLoading}
+                      width="100%"
+                      variants={[
+                        {
+                          id: selectedVariant?.id,
+                          quantity,
+                        },
+                      ]}
+                    />
                   )}
               </div>
               <BackInStockForm
@@ -301,7 +304,9 @@ let SingleProduct = ({
 
 export default SingleProduct;
 
-export const loader = async (args: ComponentLoaderArgs<SingleProductData>) => {
+export const loader = async (
+  args: WeaverseComponentLoaderArgs<SingleProductData>,
+) => {
   let { weaverse, data } = args;
   let { storefront } = weaverse;
   if (!data?.product?.handle?.trim()) {
@@ -310,23 +315,23 @@ export const loader = async (args: ComponentLoaderArgs<SingleProductData>) => {
   let metafield =
     weaverse.env.PRODUCT_CUSTOM_DATA_METAFIELD || "custom.details";
   let productHandle = data.product.handle;
-  let { product, shop } = await storefront.query<ProductQuery>(PRODUCT_QUERY, {
-    variables: {
-      handle: productHandle,
-      selectedOptions: [],
-      namespace: metafield.split(".")[0],
-      key: metafield.split(".")[1],
-      language: storefront.i18n.language,
-      country: storefront.i18n.country,
-    },
-  });
-  let variants = await storefront.query<VariantsQuery>(VARIANTS_QUERY, {
-    variables: {
-      handle: productHandle,
-      language: storefront.i18n.language,
-      country: storefront.i18n.country,
-    },
-  });
+  let { product, shop } = unwrapStorefront<ProductQuery>(
+    await storefront.graphql(PRODUCT_QUERY, {
+      variables: {
+        handle: productHandle,
+        selectedOptions: [],
+        namespace: metafield.split(".")[0],
+        key: metafield.split(".")[1],
+      },
+      cache: CACHE_DEFAULT,
+    }),
+  );
+  let variants = unwrapStorefront<VariantsQuery>(
+    await storefront.graphql(VARIANTS_QUERY, {
+      variables: { handle: productHandle },
+      cache: CACHE_DEFAULT,
+    }),
+  );
 
   return {
     product,

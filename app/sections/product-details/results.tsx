@@ -1,4 +1,7 @@
-import { createSchema, type HydrogenComponentProps } from "@weaverse/hydrogen";
+import {
+  createSchema,
+  type WeaverseComponentProps,
+} from "@weaverse/hydrogen/react-router";
 import type { Ref } from "react";
 import { ProductMetafieldEmptyState } from "./metafield-empty-state";
 import {
@@ -12,7 +15,7 @@ interface ResultsData {
 }
 
 type ResultsLoaderData = Awaited<ReturnType<typeof loadProductDetailMetafield>>;
-type ResultsProps = HydrogenComponentProps<ResultsLoaderData> & ResultsData;
+type ResultsProps = WeaverseComponentProps<ResultsLoaderData> & ResultsData;
 
 export default function ClinicalResults({
   ref,

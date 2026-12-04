@@ -42,11 +42,9 @@ jobs:
       - name: Install from the committed lockfile
         run: npm ci --engine-strict --no-audit --no-fund
       - name: Verify the resolved dependency graph
-        run: npm ls @shopify/cli @shopify/mini-oxygen @graphql-codegen/cli body-parser undici vite rolldown esbuild framer-motion motion-dom motion-utils --all
+        run: npm ls @shopify/cli @shopify/mini-oxygen body-parser undici vite rolldown esbuild framer-motion motion-dom motion-utils --all
       - name: Verify the pinned local Shopify CLI
         run: node -e "const assert = require('node:assert/strict'); const pinned = require('./package.json').devDependencies['@shopify/cli']; const resolved = require('./node_modules/@shopify/cli/package.json').version; console.log({pinned, resolved}); assert.equal(resolved, pinned);"
-      - name: Generate GraphQL types
-        run: npm run codegen
       - name: Check types
         run: npm run typecheck
       - name: Check translations

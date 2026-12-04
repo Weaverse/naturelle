@@ -1,4 +1,4 @@
-import { createSchema } from "@weaverse/hydrogen";
+import { createSchema } from "@weaverse/hydrogen/react-router";
 import { schema as headingSchema } from "~/components/heading";
 
 export { default } from "~/components/heading";

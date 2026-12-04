@@ -1,10 +1,16 @@
-import { getShopAnalytics } from "@shopify/hydrogen";
+import {
+  type ConsentConfig,
+  gql,
+  type ShopifyScriptsI18n,
+  type ShopifyScriptsShop,
+} from "@shopify/hydrogen";
 import type { AppLoadContext, LoaderFunctionArgs } from "react-router";
 import invariant from "tiny-invariant";
 import { seoPayload } from "~/.server/seo";
 import { POLICIES_QUERY } from "~/routes/($locale).policies._index";
-import { getLocaleSegment, localeCode } from "~/utils/locale";
+import { CACHE_LONG } from "~/utils/cache";
 import { parseMenu } from "~/utils/menu";
+import { unwrapStorefront } from "~/utils/storefront";
 
 /**
  * Load data necessary for rendering content above the fold. This is the critical data
@@ -14,16 +20,6 @@ export async function loadCriticalData({
   request,
   context,
 }: LoaderFunctionArgs) {
-  const requestedLocale = getLocaleSegment(new URL(request.url).pathname);
-  if (
-    requestedLocale &&
-    !context.localization.availableLocales.some(
-      (locale) => localeCode(locale) === requestedLocale,
-    )
-  ) {
-    throw new Response("Unsupported locale", { status: 404 });
-  }
-
   const [layout, swatchesConfigs, weaverseTheme] = await Promise.all([
     getLayoutData(context),
     getSwatchesConfigs(context),
@@ -36,16 +32,12 @@ export async function loadCriticalData({
   return {
     layout,
     seo,
-    shop: getShopAnalytics({
-      storefront,
-      publicStorefrontId: env.PUBLIC_STOREFRONT_ID,
-    }),
+    shopifyScripts: getShopifyScriptsConfig(context, layout.shop.id),
     consent: {
-      checkoutDomain: env.PUBLIC_CHECKOUT_DOMAIN,
       storefrontAccessToken: env.PUBLIC_STOREFRONT_API_TOKEN,
-      withPrivacyBanner: false,
-      country: storefront.i18n.country,
-      language: storefront.i18n.language,
+      mode: "default-banner",
+    } satisfies Pick<ConsentConfig, "mode"> & {
+      storefrontAccessToken?: string;
     },
     selectedLocale: localization.selectedLocale,
     availableLocales: localization.availableLocales,
@@ -65,6 +57,30 @@ export async function loadCriticalData({
   };
 }
 
+function getShopifyScriptsConfig(
+  { storefront, env }: AppLoadContext,
+  shopGid: string,
+) {
+  const storefrontId = env.PUBLIC_STOREFRONT_ID || "";
+  const shop: ShopifyScriptsShop = {
+    shopId: env.SHOP_ID || shopGid,
+    storefrontId,
+    myshopifyDomain: env.PUBLIC_STORE_DOMAIN,
+  };
+  const i18n: ShopifyScriptsI18n = {
+    country: storefront.locale.country,
+    language: storefront.locale.language,
+    pathPrefix: storefront.locale.pathPrefix,
+    currency: storefront.locale.currency,
+  };
+  return {
+    shop,
+    i18n,
+    channel: storefrontId ? ("hydrogen" as const) : ("headless" as const),
+    shopifyAnalytics: true,
+  };
+}
+
 /**
  * Load data for rendering content below the fold. This data is deferred and will be
  * fetched after the initial page load. If it's unavailable, the page should still 200.
@@ -80,19 +96,18 @@ export function loadDeferredData({ context }: LoaderFunctionArgs) {
 
 async function getLayoutData({ storefront, env }: AppLoadContext) {
   const [layoutData, policiesData] = await Promise.all([
-    storefront.query(LAYOUT_QUERY, {
-      variables: {
-        headerMenuHandle: "main-menu",
-        footerMenuHandle: "footer",
-        language: storefront.i18n.language,
-      },
-      cache: storefront.CacheLong(),
-    }),
-    storefront.query(POLICIES_QUERY, {
-      variables: {
-        language: storefront.i18n.language,
-      },
-    }),
+    storefront
+      .graphql(LAYOUT_QUERY, {
+        variables: {
+          headerMenuHandle: "main-menu",
+          footerMenuHandle: "footer",
+        },
+        cache: CACHE_LONG,
+      })
+      .then(unwrapStorefront),
+    storefront
+      .graphql(POLICIES_QUERY, { cache: CACHE_LONG })
+      .then(unwrapStorefront),
   ]);
 
   invariant(layoutData && policiesData, "No data returned from Shopify API");
@@ -137,9 +152,12 @@ async function getSwatchesConfigs(context: AppLoadContext) {
   if (!type) {
     return { colors: [], images: [] };
   }
-  const { metaobjects } = await context.storefront.query(SWATCHES_QUERY, {
-    variables: { type },
-  });
+  const { metaobjects } = unwrapStorefront(
+    await context.storefront.graphql(SWATCHES_QUERY, {
+      variables: { type },
+      cache: CACHE_LONG,
+    }),
+  );
   const colors: Swatch[] = [];
   const images: Swatch[] = [];
   for (const { id, fields } of metaobjects.nodes) {
@@ -148,7 +166,7 @@ async function getSwatchesConfigs(context: AppLoadContext) {
       fields.find(({ key }) => key === "image") || {};
     const { value: name } = fields.find(({ key }) => key === "label") || {};
     if (imageRef) {
-      const url = imageRef?.image?.url;
+      const url = "image" in imageRef ? imageRef.image?.url : undefined;
       if (url) {
         images.push({ id, name, value: url });
       }
@@ -159,7 +177,7 @@ async function getSwatchesConfigs(context: AppLoadContext) {
   return { colors, images };
 }
 
-const LAYOUT_QUERY = `#graphql
+const LAYOUT_QUERY = gql(`
   query layout(
     $language: LanguageCode
     $headerMenuHandle: String!
@@ -286,8 +304,8 @@ const LAYOUT_QUERY = `#graphql
       ...FooterParentMenuItem
     }
   }
-` as const;
-const SWATCHES_QUERY = `#graphql
+`);
+const SWATCHES_QUERY = gql(`
   query swatches($type: String!) {
     metaobjects(first: 250, type: $type) {
       nodes {
@@ -310,4 +328,4 @@ const SWATCHES_QUERY = `#graphql
       }
     }
   }
-` as const;
+`);

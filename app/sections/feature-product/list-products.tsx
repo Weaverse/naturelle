@@ -1,14 +1,14 @@
-import { Image } from "@shopify/hydrogen";
+import { ShopifyImage as Image } from "~/components/shopify-image";
 import type {
-  ComponentLoaderArgs,
-  HydrogenComponentProps,
+  WeaverseComponentLoaderArgs,
+  WeaverseComponentProps,
   WeaverseCollection,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import {
   createSchema,
   IMAGES_PLACEHOLDERS,
   useTranslation,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import type { RefObject } from "react";
 import { useState } from "react";
 import { Swiper, type SwiperClass, SwiperSlide } from "swiper/react";
@@ -17,7 +17,9 @@ import "swiper/swiper-bundle.css";
 import "swiper/css/pagination";
 import "swiper/css/navigation";
 import { ProductCard } from "~/components/product/product-card";
+import { CACHE_DEFAULT } from "~/utils/cache";
 import { getImageLoadingPriority } from "~/utils/image";
+import { unwrapStorefront } from "~/utils/storefront";
 import { Arrows, type SlideshowArrowsProps } from "./arrows";
 import { Number as SlideNumber } from "./number";
 
@@ -35,7 +37,7 @@ type FeaturedProductsData = {
 interface FeaturedProductsProps
   extends
     SlideshowArrowsProps,
-    HydrogenComponentProps<Awaited<ReturnType<typeof loader>>>,
+    WeaverseComponentProps<Awaited<ReturnType<typeof loader>>>,
     FeaturedProductsData {}
 
 const ListProducts = ({
@@ -155,20 +157,17 @@ const ListProducts = ({
 export default ListProducts;
 
 export const loader = async (
-  args: ComponentLoaderArgs<FeaturedProductsData>,
+  args: WeaverseComponentLoaderArgs<FeaturedProductsData>,
 ) => {
   let { weaverse, data } = args;
-  let { language, country } = weaverse.storefront.i18n;
   if (data.products?.handle?.trim()) {
     const totalProduct = Math.min(16, Math.max(5, data.totalProduct ?? 16));
-    return await weaverse.storefront.query(FEATURED_PRODUCTS_QUERY, {
-      variables: {
-        handle: data.products.handle,
-        country,
-        language,
-        totalProduct,
-      },
-    });
+    return unwrapStorefront(
+      await weaverse.storefront.graphql(FEATURED_PRODUCTS_QUERY, {
+        variables: { handle: data.products.handle, totalProduct },
+        cache: CACHE_DEFAULT,
+      }),
+    );
   }
   return null;
 };

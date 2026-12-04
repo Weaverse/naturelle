@@ -73,7 +73,6 @@ Before submitting changes, run the same core checks used by the project:
 
 ```bash
 npm run check
-npm run codegen
 npm run typecheck
 npm test
 npm run routes-check

@@ -1,17 +1,18 @@
-import { CacheCustom, type Storefront } from "@shopify/hydrogen";
+import { Cache, gql } from "@shopify/hydrogen";
 import type {
   CountryCode,
   CurrencyCode,
   LanguageCode,
 } from "@shopify/hydrogen/storefront-api-types";
 import type { I18nLocale, StoreLocalization } from "~/types/type-locale";
+import type { Storefront } from "~/.server/storefront";
 import { DEFAULT_LOCALE } from "~/utils/const";
 import {
   getLocaleSegment,
   includeDefaultLocale,
-  isLocaleAgnosticPath,
   localeCode,
   localePathPrefix,
+  shouldResolveStoreLocalization,
   storefrontLanguageCode,
 } from "~/utils/locale";
 
@@ -44,15 +45,16 @@ export async function loadStoreLocalization(
   request: Request,
 ): Promise<StoreLocalization> {
   try {
-    const { localization } = await storefront.query<LocalizationQueryData>(
-      LOCALIZATION_QUERY,
-      {
-        cache: CacheCustom({
-          maxAge: 10,
-          staleWhileRevalidate: 0,
-        }),
-      },
-    );
+    const { data, errors } = await storefront.graphql(LOCALIZATION_QUERY, {
+      cache: Cache({
+        maxAge: 10,
+        staleWhileRevalidate: 0,
+      }),
+    });
+    if (errors?.length || !data?.localization) {
+      throw new Error(errors?.[0]?.message ?? "Missing localization data");
+    }
+    const { localization } = data as LocalizationQueryData;
 
     const liveLocales = localization.availableCountries.flatMap((country) => {
       const languages =
@@ -65,12 +67,12 @@ export async function loadStoreLocalization(
 
       return languages.map<I18nLocale>((language) => ({
         label: `${country.name} · ${country.currency.isoCode}`,
-        language: language.isoCode,
-        country: country.isoCode,
+        language: language.isoCode as I18nLocale["language"],
+        country: country.isoCode as I18nLocale["country"],
         currency: country.currency.isoCode,
         pathPrefix: localePathPrefix({
-          language: language.isoCode,
-          country: country.isoCode,
+          language: language.isoCode as I18nLocale["language"],
+          country: country.isoCode as I18nLocale["country"],
         }),
         countryName: country.name,
         languageName: language.endonymName || language.name,
@@ -102,18 +104,17 @@ export async function loadStoreLocalization(
 
 export function shouldLoadStoreLocalization(request: Request) {
   const url = new URL(request.url);
-  return (
-    (request.method === "GET" || request.method === "HEAD") &&
-    !isLocaleAgnosticPath(url.pathname)
-  );
+  return shouldResolveStoreLocalization(request.method, url.pathname);
 }
 
-export function getFallbackLocalization(request: Request): StoreLocalization {
-  const selectedLocale = getRequestI18n(request);
+export function getFallbackLocalization(_request: Request): StoreLocalization {
+  // Fail closed when Markets metadata is unavailable. An arbitrary
+  // language-country URL must never become a trusted Storefront API locale.
+  // Keep the request parameter for callers that use this fallback uniformly.
   return {
-    availableLocales: includeDefaultLocale([selectedLocale], DEFAULT_LOCALE),
+    availableLocales: [DEFAULT_LOCALE],
     defaultLocale: DEFAULT_LOCALE,
-    selectedLocale,
+    selectedLocale: DEFAULT_LOCALE,
   };
 }
 
@@ -126,8 +127,11 @@ export function getRequestI18n(request: Request): I18nLocale {
   const [language, country] = segment.split("-");
   return {
     ...DEFAULT_LOCALE,
-    language: storefrontLanguageCode(language, country) as LanguageCode,
-    country: country.toUpperCase() as CountryCode,
+    language: storefrontLanguageCode(
+      language,
+      country,
+    ) as I18nLocale["language"],
+    country: country.toUpperCase() as I18nLocale["country"],
     pathPrefix: `/${segment}`,
   };
 }
@@ -140,8 +144,11 @@ function mergeLanguages(...groups: Language[][]) {
   );
 }
 
-const LOCALIZATION_QUERY = `#graphql
-  query StoreLocalization {
+const LOCALIZATION_QUERY = gql(`
+  query StoreLocalization(
+    $country: CountryCode
+    $language: LanguageCode
+  ) @inContext(country: $country, language: $language) {
     localization {
       country {
         isoCode
@@ -170,4 +177,4 @@ const LOCALIZATION_QUERY = `#graphql
       }
     }
   }
-` as const;
+`);

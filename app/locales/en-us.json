@@ -111,6 +111,7 @@
     "subtotal": "Subtotal",
     "discount": "Discount",
     "noDiscountApplied": "No discount applied",
+    "discountAppliedAtCheckout": "Applied at checkout",
     "total": "Total",
     "checkout": "Checkout",
     "remove": "Remove",

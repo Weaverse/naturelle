@@ -1,5 +1,5 @@
 import type { Filter } from "@shopify/hydrogen/storefront-api-types";
-import { createSchema, useTranslation } from "@weaverse/hydrogen";
+import { createSchema, useTranslation } from "@weaverse/hydrogen/react-router";
 import { cva, type VariantProps } from "class-variance-authority";
 import { type RefObject, useState } from "react";
 import { useInView } from "react-intersection-observer";
@@ -160,9 +160,7 @@ export const schema = createSchema({
   type: "collection-filters",
   title: "Collection filters",
   limit: 1,
-  enabledOn: {
-    pages: ["COLLECTION"],
-  },
+  enabled: ({ page }) => page.type === "COLLECTION",
   settings: [
     {
       group: "Collection filters",

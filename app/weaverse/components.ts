@@ -1,4 +1,4 @@
-import type { HydrogenComponent } from "@weaverse/hydrogen";
+import type { WeaverseComponent } from "@weaverse/hydrogen/react-router";
 import * as ButtonCustom from "~/components/button-custom";
 import * as Heading from "~/components/heading";
 import * as Paragraph from "~/components/paragraph";
@@ -74,7 +74,7 @@ import * as Testimonials from "~/sections/testimonials/index";
 import * as TestimonialReview from "~/sections/testimonials/review";
 import * as VideoBanner from "~/sections/video-banner";
 
-export const components: HydrogenComponent[] = [
+export const components: WeaverseComponent[] = [
   Heading,
   SubHeading,
   Paragraph,

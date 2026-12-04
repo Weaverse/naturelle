@@ -1,5 +1,5 @@
-import type { HydrogenComponentProps } from "@weaverse/hydrogen";
-import { createSchema } from "@weaverse/hydrogen";
+import type { WeaverseComponentProps } from "@weaverse/hydrogen/react-router";
+import { createSchema } from "@weaverse/hydrogen/react-router";
 import type { CSSProperties, RefObject } from "react";
 import { EffectFade } from "swiper/modules";
 import { Swiper, SwiperSlide } from "swiper/react";
@@ -8,7 +8,7 @@ import "swiper/css/effect-fade";
 import clsx from "clsx";
 import { useAnimation } from "~/hooks/use-animation";
 
-interface SlidesProps extends HydrogenComponentProps {
+interface SlidesProps extends WeaverseComponentProps {
   sectionHeight: number;
   width: string;
   showIcons: boolean;

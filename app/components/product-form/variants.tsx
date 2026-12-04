@@ -1,9 +1,9 @@
-import { getProductOptions } from "@shopify/hydrogen";
-import { useThemeSettings } from "@weaverse/hydrogen";
+import { useThemeSettings } from "@weaverse/hydrogen/react-router";
 import type {
   ProductQuery,
   ProductVariantFragmentFragment,
 } from "storefront-api.generated";
+import { getProductOptions } from "~/utils/product-options";
 import { VariantOption } from "./options";
 
 export type VariantDisplayType =

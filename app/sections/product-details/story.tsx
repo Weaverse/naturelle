@@ -1,10 +1,11 @@
-import { Image, RichText } from "@shopify/hydrogen";
+import { RichText } from "~/components/rich-text";
+import { ShopifyImage as Image } from "~/components/shopify-image";
 import {
   createSchema,
-  type HydrogenComponentProps,
+  type WeaverseComponentProps,
   IMAGES_PLACEHOLDERS,
   type WeaverseImage,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import type { Ref } from "react";
 import { useWeaverseStudioCheck } from "~/hooks/use-weaverse-studio-check";
 import { cn } from "~/utils/cn";
@@ -22,7 +23,7 @@ interface StoryData {
 }
 
 type StoryLoaderData = Awaited<ReturnType<typeof loadProductDetailMetafield>>;
-type StoryProps = HydrogenComponentProps<StoryLoaderData> & StoryData;
+type StoryProps = WeaverseComponentProps<StoryLoaderData> & StoryData;
 
 export default function ProductStory({
   ref,
