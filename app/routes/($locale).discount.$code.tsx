@@ -1,30 +1,44 @@
+import { createCartCookie, getCartId, gql } from "@shopify/hydrogen";
 import { type LoaderFunctionArgs, redirect } from "react-router";
-import { prefixPathWithLocale } from "~/utils/locale";
+import { ensureSupportedLocale, prefixPathWithLocale } from "~/utils/locale";
 import { safeRedirectPath } from "~/utils/misc";
 
-/**
- * Automatically applies a discount found on the url
- * If a cart exists it's updated with the discount, otherwise a cart is created with the discount already applied
- *
- * @example
- * Example path applying a discount and optional redirecting (defaults to the home page)
- * ```js
- * /discount/FREESHIPPING?redirect=/products
- *
- * ```
- */
+const CART_CREATE_WITH_DISCOUNT = gql(`
+  mutation NaturelleDiscountCartCreate(
+    $input: CartInput!
+    $country: CountryCode
+    $language: LanguageCode
+  ) @inContext(country: $country, language: $language) {
+    cartCreate(input: $input) {
+      cart { id }
+      userErrors { message }
+    }
+  }
+`);
+
+const CART_DISCOUNT_UPDATE = gql(`
+  mutation NaturelleDiscountCartUpdate(
+    $cartId: ID!
+    $discountCodes: [String!]!
+    $country: CountryCode
+    $language: LanguageCode
+  ) @inContext(country: $country, language: $language) {
+    cartDiscountCodesUpdate(cartId: $cartId, discountCodes: $discountCodes) {
+      cart { id }
+      userErrors { message }
+    }
+  }
+`);
+
 export async function loader({ request, context, params }: LoaderFunctionArgs) {
-  const { cart } = context;
-  const { code } = params;
-
+  ensureSupportedLocale(request, context);
   const url = new URL(request.url);
-  const searchParams = new URLSearchParams(url.search);
   const redirectParam =
-    searchParams.get("redirect") || searchParams.get("return_to") || "/";
-
-  searchParams.delete("redirect");
-  searchParams.delete("return_to");
-
+    url.searchParams.get("redirect") ||
+    url.searchParams.get("return_to") ||
+    "/";
+  url.searchParams.delete("redirect");
+  url.searchParams.delete("return_to");
   const fallback = prefixPathWithLocale(
     "/",
     context.localization.selectedLocale,
@@ -33,24 +47,42 @@ export async function loader({ request, context, params }: LoaderFunctionArgs) {
     safeRedirectPath(redirectParam, fallback),
     context.localization.selectedLocale,
   );
-  const redirectTarget = new URL(redirectPath, request.url);
-  for (const [key, value] of searchParams) {
-    redirectTarget.searchParams.append(key, value);
+  const target = new URL(redirectPath, request.url);
+  for (const [key, value] of url.searchParams) {
+    target.searchParams.append(key, value);
   }
-  const redirectUrl = `${redirectTarget.pathname}${redirectTarget.search}${redirectTarget.hash}`;
-
-  if (!code) {
+  const redirectUrl = `${target.pathname}${target.search}${target.hash}`;
+  if (!params.code) {
     return redirect(redirectUrl);
   }
 
-  const result = await cart.updateDiscountCodes([code]);
-  const headers = cart.setCartId(result.cart.id);
+  const existingCartId = getCartId(request);
+  let cartId: string | undefined;
+  if (existingCartId) {
+    const result = await context.storefront.graphql(CART_DISCOUNT_UPDATE, {
+      variables: { cartId: existingCartId, discountCodes: [params.code] },
+    });
+    if (result.errors) {
+      throw new Error(result.errors[0].message);
+    }
+    cartId = result.data?.cartDiscountCodesUpdate?.cart?.id;
+  } else {
+    const result = await context.storefront.graphql(CART_CREATE_WITH_DISCOUNT, {
+      variables: {
+        input: {
+          discountCodes: [params.code],
+          buyerIdentity: { countryCode: context.storefront.locale.country },
+        },
+      },
+    });
+    if (result.errors) {
+      throw new Error(result.errors[0].message);
+    }
+    cartId = result.data?.cartCreate?.cart?.id;
+  }
 
-  // Using set-cookie on a 303 redirect will not work if the domain origin have port number (:3000)
-  // If there is no cart id and a new cart id is created in the progress, it will not be set in the cookie
-  // on localhost:3000
   return redirect(redirectUrl, {
     status: 303,
-    headers,
+    headers: cartId ? { "Set-Cookie": createCartCookie(cartId) } : undefined,
   });
 }

@@ -1,18 +1,24 @@
 import * as Dialog from "@radix-ui/react-dialog";
-import { CartForm } from "@shopify/hydrogen";
-import { useTranslation } from "@weaverse/hydrogen";
-import { useEffect, useId, useRef, useState } from "react";
-import { useFetcher } from "react-router";
-import type { CartApiQueryFragment } from "storefront-api.generated";
+import { useLocale } from "@shopify/hydrogen/react";
+import { useTranslation } from "@weaverse/hydrogen/react-router";
+import { type FormEvent, useEffect, useId, useState } from "react";
+import { useLocation } from "react-router";
 import { Button } from "~/components/button";
 import { IconCheckSquare, IconClose, IconXSquare } from "~/components/icon";
 import { Input } from "~/components/input";
-import { CART_CODE_APPLY_ACTION } from "~/utils/cart-code";
-import { getCartMutationError } from "~/utils/cart-error";
+import { CART_GIFT_CARDS_PATH, getLocalizedCartPath } from "~/utils/cart-code";
 import { cn } from "~/utils/cn";
-import { usePrefixPathWithLocale } from "~/utils/locale";
+import {
+  type CartData,
+  useCart,
+  useCartActions,
+  useCartForm,
+} from "./cart-store";
 
 type CartLayout = "page" | "aside";
+type GiftCardsRequest =
+  | { intent: "add"; giftCardCodes: string[] }
+  | { intent: "remove"; appliedGiftCardIds: string[] };
 
 const dialogTitleBaseClass = "font-semibold tracking-[-0.16px] text-text";
 const dialogInputClass =
@@ -29,7 +35,6 @@ export function CartActionBanner({
   children: React.ReactNode;
 }) {
   const Icon = variant === "success" ? IconCheckSquare : IconXSquare;
-
   return (
     <div
       className="flex w-full items-start justify-center gap-2 rounded-xl bg-background-subtle-1 px-6 py-[18px] text-left font-body text-base leading-none font-normal tracking-[-0.16px] text-text"
@@ -39,6 +44,39 @@ export function CartActionBanner({
       <span className="min-w-0 break-words">{children}</span>
     </div>
   );
+}
+
+export async function postGiftCards(path: string, body: GiftCardsRequest) {
+  try {
+    const response = await fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    const result = (await response.json().catch((): null => null)) as {
+      userErrors?: { message: string }[];
+    } | null;
+    if (response.ok && result) {
+      return result.userErrors ?? [];
+    }
+  } catch {
+    // Returned as a regular form error below.
+  }
+  return [{ message: "The gift card request failed." }];
+}
+
+function useSubmissionPhase(pending: boolean) {
+  const [phase, setPhase] = useState<"idle" | "sent" | "pending" | "done">(
+    "idle",
+  );
+  useEffect(() => {
+    if (phase === "sent" && pending) {
+      setPhase("pending");
+    } else if (phase === "pending" && !pending) {
+      setPhase("done");
+    }
+  }, [pending, phase]);
+  return [phase, setPhase] as const;
 }
 
 function dialogOverlayClass(layout: CartLayout) {
@@ -58,78 +96,21 @@ function dialogContentClass(layout: CartLayout) {
   );
 }
 
-export function NoteDialog({
-  cartNote: currentNote,
-  layout = "aside",
+function DialogFrame({
+  title,
+  layout,
+  children,
 }: {
-  cartNote: string;
-  layout?: CartLayout;
+  title: string;
+  layout: CartLayout;
+  children: React.ReactNode;
 }) {
   const { t } = useTranslation();
-  const [note, setNote] = useState(currentNote);
-  const [submitted, setSubmitted] = useState(false);
-  const [submitError, setSubmitError] = useState<string | null>(null);
-  const fetcher = useFetcher();
-  const lastProcessedData = useRef(fetcher.data);
-  const noteId = useId();
-  const cartRoute = usePrefixPathWithLocale("/cart");
-
-  useEffect(() => {
-    if (
-      fetcher.state !== "idle" ||
-      !fetcher.data ||
-      fetcher.data === lastProcessedData.current
-    ) {
-      return;
-    }
-    lastProcessedData.current = fetcher.data;
-    const error = getCartMutationError(fetcher.data);
-    const responseNote = (
-      fetcher.data as { cart?: { id?: unknown; note?: unknown } }
-    ).cart;
-    const responseNoteValue = responseNote?.note;
-    if (
-      error ||
-      typeof responseNote?.id !== "string" ||
-      (responseNoteValue !== null && typeof responseNoteValue !== "string")
-    ) {
-      setSubmitted(false);
-      setSubmitError(error || t("cart.noteSaveError"));
-      return;
-    }
-    setNote(typeof responseNoteValue === "string" ? responseNoteValue : "");
-    setSubmitted(true);
-    setSubmitError(null);
-  }, [fetcher.data, fetcher.state, t]);
-
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const formCartNote = formData.get("cartNote") as string;
-    setSubmitted(false);
-    setSubmitError(null);
-    fetcher.submit(
-      {
-        [CartForm.INPUT_NAME]: JSON.stringify({
-          action: CartForm.ACTIONS.NoteUpdate,
-          inputs: { cartNote: formCartNote },
-        }),
-      },
-      { method: "POST", action: cartRoute },
-    );
-    setNote(formCartNote);
-  }
-
   return (
     <Dialog.Portal>
       <Dialog.Overlay className={dialogOverlayClass(layout)} />
       <Dialog.Content
-        onCloseAutoFocus={(e) => {
-          e.preventDefault();
-          setNote(currentNote);
-          setSubmitted(false);
-          setSubmitError(null);
-        }}
+        onCloseAutoFocus={(event) => event.preventDefault()}
         className={dialogContentClass(layout)}
         aria-describedby={undefined}
       >
@@ -142,245 +123,222 @@ export function NoteDialog({
             <IconClose aria-hidden="true" className="size-4" />
           </button>
         </Dialog.Close>
-        <form className="flex flex-col gap-2" onSubmit={handleSubmit}>
-          <Dialog.Title asChild>
-            <p className={dialogTitleBaseClass}>{t("cart.noteDialogTitle")}</p>
-          </Dialog.Title>
-          <label htmlFor={noteId} className="sr-only">
-            {t("cart.noteTitle")}
-          </label>
-          <textarea
-            id={noteId}
-            className={cn(dialogTextareaClass, "min-h-[92px] resize-none")}
-            placeholder={t("cart.notePlaceholder")}
-            rows={3}
-            name="cartNote"
-            value={note}
-            onChange={(e) => {
-              setNote(e.target.value);
-              setSubmitted(false);
-              setSubmitError(null);
-            }}
-          />
-          {submitted && (
-            <CartActionBanner variant="success">
-              {t("cart.noteSaved")}
-            </CartActionBanner>
-          )}
-          {submitError && (
-            <CartActionBanner variant="error">{submitError}</CartActionBanner>
-          )}
-          <Button
-            type="submit"
-            loading={fetcher.state !== "idle"}
-            disabled={fetcher.state !== "idle"}
-            className={dialogButtonClass}
-          >
-            {t("cart.addNote")}
-          </Button>
-        </form>
+        <Dialog.Title asChild>
+          <p className={dialogTitleBaseClass}>{title}</p>
+        </Dialog.Title>
+        {children}
       </Dialog.Content>
     </Dialog.Portal>
+  );
+}
+
+export function NoteDialog({
+  cartNote,
+  layout = "aside",
+}: {
+  cartNote: string | null;
+  layout?: CartLayout;
+}) {
+  const { t } = useTranslation();
+  const { formProps, register } = useCartForm();
+  const pending = useCart((state) => state.pending.note);
+  const errors = useCart((state) => state.errors.note.userErrors);
+  const [note, setNote] = useState(cartNote ?? "");
+  const [phase, setPhase] = useSubmissionPhase(pending);
+  const noteId = useId();
+  const submitted = phase === "done" && errors.length === 0;
+
+  return (
+    <DialogFrame title={t("cart.noteDialogTitle")} layout={layout}>
+      <form
+        className="flex flex-col gap-2"
+        {...formProps({ afterSubmit: () => setPhase("sent") })}
+      >
+        <label htmlFor={noteId} className="sr-only">
+          {t("cart.noteTitle")}
+        </label>
+        <textarea
+          id={noteId}
+          className={cn(dialogTextareaClass, "min-h-[92px] resize-none")}
+          placeholder={t("cart.notePlaceholder")}
+          rows={3}
+          {...register("note", { value: note })}
+          onChange={(event) => {
+            setNote(event.target.value);
+            setPhase("idle");
+          }}
+        />
+        {submitted ? (
+          <CartActionBanner variant="success">
+            {t("cart.noteSaved")}
+          </CartActionBanner>
+        ) : null}
+        {phase === "done" && errors[0] ? (
+          <CartActionBanner variant="error">
+            {errors[0].message}
+          </CartActionBanner>
+        ) : null}
+        <Button
+          type="submit"
+          {...register("note-update")}
+          loading={phase === "sent" || pending}
+          disabled={phase === "sent" || pending}
+          className={dialogButtonClass}
+        >
+          {t("cart.addNote")}
+        </Button>
+      </form>
+    </DialogFrame>
   );
 }
 
 export function DiscountDialog({ layout = "aside" }: { layout?: CartLayout }) {
   const { t } = useTranslation();
+  const { formProps, register } = useCartForm();
+  const discountCodes = useCart((state) => state.data.discountCodes);
   const [code, setCode] = useState("");
-  const fetcher = useFetcher<{ codeApplied?: boolean }>();
-  const discountCodeId = useId();
-  const cartRoute = usePrefixPathWithLocale("/cart");
-  const submitted = Boolean(code && fetcher.state === "idle" && fetcher.data);
-  const success = Boolean(submitted && fetcher.data?.codeApplied);
-  const error = submitted && !success;
-
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const discountCode = formData.get("discountCode") as string;
-    if (discountCode) {
-      fetcher.submit(
-        {
-          [CartForm.INPUT_NAME]: JSON.stringify({
-            action: CART_CODE_APPLY_ACTION,
-            inputs: {
-              code: discountCode,
-              allowDiscountCode: true,
-              allowGiftCard: false,
-            },
-          }),
-        },
-        { method: "POST", action: cartRoute },
-      );
-    }
-  }
+  const [submittedCode, setSubmittedCode] = useState("");
+  const pending = useCart((state) =>
+    state.pending.discountCodes.has(submittedCode),
+  );
+  const codeError = useCart((state) =>
+    state.errors.discountCodes.get(submittedCode),
+  );
+  const [phase, setPhase] = useSubmissionPhase(pending);
+  const success =
+    phase === "done" &&
+    discountCodes.some(
+      (discount) => discount.code === submittedCode && discount.applicable,
+    );
 
   return (
-    <Dialog.Portal>
-      <Dialog.Overlay className={dialogOverlayClass(layout)} />
-      <Dialog.Content
-        onCloseAutoFocus={(e) => {
-          e.preventDefault();
-          setCode("");
-          fetcher.data = null;
-        }}
-        className={dialogContentClass(layout)}
-        aria-describedby={undefined}
+    <DialogFrame title={t("cart.discountTitle")} layout={layout}>
+      <form
+        className="flex flex-col gap-2"
+        {...formProps({
+          afterSubmit: () => {
+            setSubmittedCode(code.trim());
+            setPhase("sent");
+          },
+        })}
       >
-        <Dialog.Close asChild>
-          <button
-            type="button"
-            className="absolute top-2 right-2 z-10 flex size-8 items-center justify-center"
-            aria-label={t("accessibility.close")}
-          >
-            <IconClose aria-hidden="true" className="size-4" />
-          </button>
-        </Dialog.Close>
-        <form onSubmit={handleSubmit} className="flex flex-col gap-2">
-          <Dialog.Title asChild>
-            <p className={dialogTitleBaseClass}>{t("cart.discountTitle")}</p>
-          </Dialog.Title>
-          <label htmlFor={discountCodeId} className="sr-only">
-            {t("cart.discountCode")}
-          </label>
-          <Input
-            id={discountCodeId}
-            value={code}
-            onChange={(e) => {
-              setCode(e.target.value);
-              fetcher.data = null;
-            }}
-            className={dialogInputClass}
-            type="text"
-            name="discountCode"
-            placeholder={t("cart.discountCode")}
-            required
-          />
-          {success && (
-            <CartActionBanner variant="success">
-              {t("cart.discountApplied")}
-            </CartActionBanner>
-          )}
-          {error && (
-            <CartActionBanner variant="error">
-              {t("cart.invalidDiscount")}
-            </CartActionBanner>
-          )}
-          <Button
-            type="submit"
-            className={dialogButtonClass}
-            loading={fetcher.state !== "idle"}
-            disabled={fetcher.state !== "idle"}
-          >
-            {t("cart.apply")}
-          </Button>
-        </form>
-      </Dialog.Content>
-    </Dialog.Portal>
+        <Input
+          {...register("discountCode", { value: code })}
+          onChange={(event) => {
+            setCode(event.target.value);
+            setPhase("idle");
+          }}
+          className={dialogInputClass}
+          type="text"
+          placeholder={t("cart.discountCode")}
+          required
+        />
+        {success ? (
+          <CartActionBanner variant="success">
+            {t("cart.discountApplied")}
+          </CartActionBanner>
+        ) : null}
+        {phase === "done" && !success ? (
+          <CartActionBanner variant="error">
+            {codeError?.userErrors[0]?.message || t("cart.invalidDiscount")}
+          </CartActionBanner>
+        ) : null}
+        <Button
+          type="submit"
+          {...register("discount-apply")}
+          className={dialogButtonClass}
+          loading={phase === "sent" || pending}
+          disabled={phase === "sent" || pending}
+        >
+          {t("cart.apply")}
+        </Button>
+      </form>
+    </DialogFrame>
   );
 }
 
 export function GiftCardDialog({
-  appliedGiftCards = [],
+  appliedGiftCards: _appliedGiftCards,
   layout = "aside",
+  onPendingChange,
 }: {
-  appliedGiftCards: CartApiQueryFragment["appliedGiftCards"];
+  appliedGiftCards: CartData["appliedGiftCards"];
   layout?: CartLayout;
+  onPendingChange?: (pending: boolean) => void;
 }) {
   const { t } = useTranslation();
+  const { pathPrefix } = useLocale();
+  const { refresh } = useCartActions();
+  const { pathname, search } = useLocation();
   const [code, setCode] = useState("");
-  const fetcher = useFetcher();
-  const giftCardCodeId = useId();
-  const cartRoute = usePrefixPathWithLocale("/cart");
-  const submitted = Boolean(code && fetcher.state === "idle" && fetcher.data);
-  const success = Boolean(
-    submitted &&
-    appliedGiftCards?.find((gc) =>
-      code.toLowerCase().endsWith(gc.lastCharacters),
-    ),
-  );
-  const error = submitted && !success;
+  const [status, setStatus] = useState<
+    "idle" | "loading" | "success" | "error"
+  >("idle");
+  const giftCardsPath = getLocalizedCartPath(pathPrefix, CART_GIFT_CARDS_PATH);
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const formData = new FormData(event.currentTarget);
-    const giftCardCode = String(formData.get("giftCardCode") || "").trim();
-    if (giftCardCode) {
-      fetcher.submit(
-        {
-          [CartForm.INPUT_NAME]: JSON.stringify({
-            action: CartForm.ACTIONS.GiftCardCodesAdd,
-            inputs: {
-              giftCardCodes: [giftCardCode],
-            },
-          }),
-        },
-        { method: "POST", action: cartRoute },
-      );
+    const giftCardCode = code.trim();
+    if (!giftCardCode) {
+      return;
+    }
+    setStatus("loading");
+    onPendingChange?.(true);
+    try {
+      const errors = await postGiftCards(giftCardsPath, {
+        intent: "add",
+        giftCardCodes: [giftCardCode],
+      });
+      if (errors.length === 0) {
+        refresh();
+      }
+      setStatus(errors.length === 0 ? "success" : "error");
+    } finally {
+      onPendingChange?.(false);
     }
   }
 
   return (
-    <Dialog.Portal>
-      <Dialog.Overlay className={dialogOverlayClass(layout)} />
-      <Dialog.Content
-        onCloseAutoFocus={(e) => {
-          e.preventDefault();
-          setCode("");
-          fetcher.data = null;
-        }}
-        className={dialogContentClass(layout)}
-        aria-describedby={undefined}
+    <DialogFrame title={t("cart.giftCardTitle")} layout={layout}>
+      <form
+        method="post"
+        action={giftCardsPath}
+        onSubmit={handleSubmit}
+        className="flex flex-col gap-2"
       >
-        <Dialog.Close asChild>
-          <button
-            type="button"
-            className="absolute top-2 right-2 z-10 flex size-8 items-center justify-center"
-            aria-label={t("accessibility.close")}
-          >
-            <IconClose aria-hidden="true" className="size-4" />
-          </button>
-        </Dialog.Close>
-        <form onSubmit={handleSubmit} className="flex flex-col gap-2">
-          <Dialog.Title asChild>
-            <p className={dialogTitleBaseClass}>{t("cart.giftCardTitle")}</p>
-          </Dialog.Title>
-          <label htmlFor={giftCardCodeId} className="sr-only">
-            {t("cart.giftCardCode")}
-          </label>
-          <Input
-            id={giftCardCodeId}
-            className={dialogInputClass}
-            type="text"
-            name="giftCardCode"
-            placeholder={t("cart.giftCardCode")}
-            value={code}
-            onChange={(e) => {
-              setCode(e.target.value);
-              fetcher.data = null;
-            }}
-            required
-          />
-          {success && (
-            <CartActionBanner variant="success">
-              {t("cart.giftCardApplied")}
-            </CartActionBanner>
-          )}
-          {error && (
-            <CartActionBanner variant="error">
-              {t("cart.invalidGiftCard")}
-            </CartActionBanner>
-          )}
-          <Button
-            type="submit"
-            className={dialogButtonClass}
-            loading={fetcher.state !== "idle"}
-            disabled={fetcher.state !== "idle"}
-          >
-            {t("cart.apply")}
-          </Button>
-        </form>
-      </Dialog.Content>
-    </Dialog.Portal>
+        <input type="hidden" name="intent" value="add" />
+        <input type="hidden" name="redirectTo" value={pathname + search} />
+        <Input
+          className={dialogInputClass}
+          type="text"
+          name="giftCardCodes"
+          placeholder={t("cart.giftCardCode")}
+          value={code}
+          onChange={(event) => {
+            setCode(event.target.value);
+            setStatus("idle");
+          }}
+          required
+        />
+        {status === "success" ? (
+          <CartActionBanner variant="success">
+            {t("cart.giftCardApplied")}
+          </CartActionBanner>
+        ) : null}
+        {status === "error" ? (
+          <CartActionBanner variant="error">
+            {t("cart.invalidGiftCard")}
+          </CartActionBanner>
+        ) : null}
+        <Button
+          type="submit"
+          className={dialogButtonClass}
+          loading={status === "loading"}
+          disabled={status === "loading"}
+        >
+          {t("cart.apply")}
+        </Button>
+      </form>
+    </DialogFrame>
   );
 }

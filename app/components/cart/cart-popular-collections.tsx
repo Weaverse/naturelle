@@ -1,5 +1,5 @@
 import type { Collection } from "@shopify/hydrogen/storefront-api-types";
-import { useTranslation } from "@weaverse/hydrogen";
+import { useTranslation } from "@weaverse/hydrogen/react-router";
 import { useEffect, useRef } from "react";
 import { useFetcher } from "react-router";
 import { Image } from "~/components/image";

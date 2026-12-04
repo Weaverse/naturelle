@@ -1,10 +1,7 @@
 import type { CartCost } from "@shopify/hydrogen/storefront-api-types";
-import { useTranslation } from "@weaverse/hydrogen";
-import {
-  useCart,
-  useCartBootstrapResolved,
-  useCartStore,
-} from "~/components/cart/store";
+import { useTranslation } from "@weaverse/hydrogen/react-router";
+import { useCart } from "~/components/cart/cart-store";
+import { useCartStore } from "~/components/cart/store";
 import { cn } from "~/utils/cn";
 import { Drawer } from "../drawer";
 import { IconBag } from "../icon";
@@ -18,7 +15,7 @@ export function toggleCartDrawer(open: boolean) {
 
 export function CartDrawerTrigger({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation();
-  const cart = useCart();
+  const cart = useCart((state) => state.data);
   const openCart = useCartStore((state) => state.open);
 
   return (
@@ -53,9 +50,8 @@ export function CartDrawerTrigger({ compact = false }: { compact?: boolean }) {
 
 export function CartDrawer() {
   const { t } = useTranslation();
-  const cart = useCart();
-  const bootstrapResolved = useCartBootstrapResolved();
-  const cartReady = bootstrapResolved || Boolean(cart?.isOptimistic);
+  const cart = useCart((state) => state.data);
+  const loading = useCart((state) => state.loading);
   const isOpen = useCartStore((state) => state.isOpen);
   const closeCart = useCartStore((state) => state.close);
 
@@ -72,7 +68,7 @@ export function CartDrawer() {
           <FreeShippingProgressBar cost={cart.cost as CartCost} />
         )}
         <div className="flex min-h-0 flex-1 flex-col">
-          {cartReady ? (
+          {!loading ? (
             <CartMain layout="aside" onClose={closeCart} />
           ) : (
             <CartLoading />

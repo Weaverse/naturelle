@@ -1,10 +1,10 @@
 import {
   createSchema,
-  type HydrogenComponentProps,
+  type WeaverseComponentProps,
   useChildInstances,
   useItemInstance,
   useParentInstance,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import { type RefObject, useContext, useEffect } from "react";
 import { MapContext } from "./index";
 
@@ -13,7 +13,7 @@ type MapItemData = { title: string; address: string; paragraph: string };
 export default function MapItem({
   ref,
   ...props
-}: HydrogenComponentProps &
+}: WeaverseComponentProps &
   MapItemData & { ref?: RefObject<HTMLDivElement | null> }) {
   const { title, address, paragraph, ...rest } = props;
   const { activeItem, selectAddress } = useContext(MapContext);

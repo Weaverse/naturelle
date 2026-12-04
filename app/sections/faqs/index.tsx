@@ -1,10 +1,10 @@
 import * as Accordion from "@radix-ui/react-accordion";
-import { Image } from "@shopify/hydrogen";
+import { ShopifyImage as Image } from "~/components/shopify-image";
 import {
   createSchema,
   IMAGES_PLACEHOLDERS,
   type WeaverseImage,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import type { CSSProperties, RefObject } from "react";
 import { backgroundInputs } from "~/components/background-image";
 import { Button } from "~/components/button";

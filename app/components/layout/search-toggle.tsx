@@ -1,4 +1,7 @@
-import { useThemeSettings, useTranslation } from "@weaverse/hydrogen";
+import {
+  useThemeSettings,
+  useTranslation,
+} from "@weaverse/hydrogen/react-router";
 import { useReducedMotion } from "framer-motion";
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router";

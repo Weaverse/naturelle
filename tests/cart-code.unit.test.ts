@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import {
+  CART_BUYER_IDENTITY_PATH,
+  CART_CODES_PATH,
+  CART_GIFT_CARDS_PATH,
+  getLocalizedCartPath,
   normalizeDiscountCode,
   normalizeGiftCardCode,
 } from "../app/utils/cart-code.ts";
@@ -15,6 +19,22 @@ type TestResult = {
   userErrors: { message: string }[];
   warnings: { code: string; message: string; target?: string }[];
 };
+
+test("keeps custom cart requests in the selected market", () => {
+  assert.equal(
+    getLocalizedCartPath("/fr-ca", CART_CODES_PATH),
+    "/fr-ca/api/cart/codes",
+  );
+  assert.equal(
+    getLocalizedCartPath("/fr-ca", CART_GIFT_CARDS_PATH),
+    "/fr-ca/api/cart/gift-cards",
+  );
+  assert.equal(
+    getLocalizedCartPath("/fr-ca", CART_BUYER_IDENTITY_PATH),
+    "/fr-ca/api/cart/buyer-identity",
+  );
+  assert.equal(getLocalizedCartPath("", CART_CODES_PATH), "/api/cart/codes");
+});
 
 function result({
   discountCodes = [],

@@ -1,4 +1,3 @@
-import { getSeoMeta, type SeoConfig } from "@shopify/hydrogen";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data } from "react-router";
 import type { ArticleDetailsQuery } from "storefront-api.generated";
@@ -6,9 +5,11 @@ import invariant from "tiny-invariant";
 import { redirectIfHandleIsLocalized } from "~/.server/redirect";
 import { seoPayload } from "~/.server/seo";
 import { ARTICLE_QUERY } from "~/graphql/queries";
-import { routeHeaders } from "~/utils/cache";
+import { CACHE_DEFAULT, routeHeaders } from "~/utils/cache";
 import { intlLocale } from "~/utils/locale";
 import { skipRevalidationForCartActions } from "~/utils/revalidation";
+import { unwrapStorefront } from "~/utils/storefront";
+import { getSeoMeta, type SeoConfig } from "~/utils/seo-meta";
 import { WeaverseContent } from "~/weaverse";
 
 export const headers = routeHeaders;
@@ -22,13 +23,15 @@ export async function loader(args: LoaderFunctionArgs) {
   invariant(params.articleHandle, "Missing article handle");
 
   const [shopAndBlog, weaverseData] = await Promise.all([
-    context.storefront.query<ArticleDetailsQuery>(ARTICLE_QUERY, {
-      variables: {
-        blogHandle: params.blogHandle,
-        articleHandle: params.articleHandle,
-        language,
-      },
-    }),
+    context.storefront
+      .graphql(ARTICLE_QUERY, {
+        variables: {
+          blogHandle: params.blogHandle,
+          articleHandle: params.articleHandle,
+        },
+        cache: CACHE_DEFAULT,
+      })
+      .then(unwrapStorefront<ArticleDetailsQuery>),
     context.weaverse.loadPage({
       type: "ARTICLE",
       handle: params.articleHandle,
@@ -90,7 +93,7 @@ export async function loader(args: LoaderFunctionArgs) {
   });
 }
 
-export const meta: MetaFunction<typeof loader> = ({ data: loaderData }) => {
+export const meta: MetaFunction<typeof loader> = ({ loaderData }) => {
   return getSeoMeta(loaderData?.seo as SeoConfig);
 };
 export default function Article() {

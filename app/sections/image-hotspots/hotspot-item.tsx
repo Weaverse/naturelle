@@ -1,8 +1,8 @@
 import type {
-  ComponentLoaderArgs,
-  HydrogenComponentProps,
+  WeaverseComponentLoaderArgs,
+  WeaverseComponentProps,
   WeaverseProduct,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import {
   createSchema,
   IMAGES_PLACEHOLDERS,
@@ -11,7 +11,7 @@ import {
   useParentInstance,
   useThemeSettings,
   useTranslation,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import { type RefObject, useContext } from "react";
 import { createPortal } from "react-dom";
 import type { ProductQuery } from "storefront-api.generated";
@@ -22,6 +22,8 @@ import {
   ProductCard,
 } from "~/components/product/product-card";
 import { PRODUCT_QUERY } from "~/graphql/queries";
+import { CACHE_DEFAULT } from "~/utils/cache";
+import { unwrapStorefront } from "~/utils/storefront";
 import { HotspotsContext } from "./image-item";
 
 export interface HotspotsItemData {
@@ -45,7 +47,7 @@ export interface HotspotsItemData {
 
 interface HotspotsItemProps
   extends
-    HydrogenComponentProps<Awaited<ReturnType<typeof loader>>>,
+    WeaverseComponentProps<Awaited<ReturnType<typeof loader>>>,
     HotspotsItemData {}
 
 const ICONS = {
@@ -197,7 +199,9 @@ let HotspotsItem = ({
 
 export default HotspotsItem;
 
-export const loader = async (args: ComponentLoaderArgs<HotspotsItemData>) => {
+export const loader = async (
+  args: WeaverseComponentLoaderArgs<HotspotsItemData>,
+) => {
   let { weaverse, data } = args;
   let { storefront, env } = weaverse;
   let metafield = env.PRODUCT_CUSTOM_DATA_METAFIELD || "custom.details";
@@ -205,16 +209,17 @@ export const loader = async (args: ComponentLoaderArgs<HotspotsItemData>) => {
     return null;
   }
   let productHandle = data.product.handle;
-  let { product } = await storefront.query<ProductQuery>(PRODUCT_QUERY, {
-    variables: {
-      handle: productHandle,
-      selectedOptions: [],
-      namespace: metafield.split(".")[0],
-      key: metafield.split(".")[1],
-      language: storefront.i18n.language,
-      country: storefront.i18n.country,
-    },
-  });
+  let { product } = unwrapStorefront<ProductQuery>(
+    await storefront.graphql(PRODUCT_QUERY, {
+      variables: {
+        handle: productHandle,
+        selectedOptions: [],
+        namespace: metafield.split(".")[0],
+        key: metafield.split(".")[1],
+      },
+      cache: CACHE_DEFAULT,
+    }),
+  );
 
   return { product };
 };

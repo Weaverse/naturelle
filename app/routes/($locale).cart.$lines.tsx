@@ -1,72 +1,62 @@
+import { createCartCookie, gql } from "@shopify/hydrogen";
 import { type LoaderFunctionArgs, redirect } from "react-router";
 import { prefixPathWithLocale } from "~/utils/locale";
 
-/**
- * Automatically creates a new cart based on the URL and redirects straight to checkout.
- * Expected URL structure:
- * ```js
- * /cart/<variant_id>:<quantity>
- *
- * ```
- *
- * More than one `<variant_id>:<quantity>` separated by a comma, can be supplied in the URL, for
- * carts with more than one product variant.
- *
- * @example
- * Example path creating a cart with two product variants, different quantities, and a discount code in the querystring:
- * ```js
- * /cart/41007289663544:1,41007289696312:2?discount=HYDROBOARD
- *
- * ```
- */
+const CART_CREATE = gql(`
+  mutation NaturelleCartPermalinkCreate(
+    $input: CartInput!
+    $country: CountryCode
+    $language: LanguageCode
+  ) @inContext(country: $country, language: $language) {
+    cartCreate(input: $input) {
+      cart {
+        id
+        checkoutUrl
+      }
+      userErrors {
+        message
+      }
+    }
+  }
+`);
+
 export async function loader({ request, context, params }: LoaderFunctionArgs) {
-  const { cart } = context;
-  const { lines } = params;
-  if (!lines) {
+  if (!params.lines) {
     return redirect(
       prefixPathWithLocale("/cart", context.localization.selectedLocale),
     );
   }
-  const linesMap = lines.split(",").map((line) => {
-    const lineDetails = line.split(":");
-    const variantId = lineDetails[0];
-    const quantity = Number.parseInt(lineDetails[1], 10);
 
+  const lines = params.lines.split(",").map((line) => {
+    const [variantId, rawQuantity] = line.split(":");
     return {
       merchandiseId: `gid://shopify/ProductVariant/${variantId}`,
-      quantity,
+      quantity: Math.max(1, Number.parseInt(rawQuantity, 10) || 1),
     };
   });
-
-  const url = new URL(request.url);
-  const searchParams = new URLSearchParams(url.search);
-
-  const discount = searchParams.get("discount");
-  const discountArray = discount ? [discount] : [];
-
-  // create a cart
-  const result = await cart.create({
-    lines: linesMap,
-    discountCodes: discountArray,
+  const discountCode = new URL(request.url).searchParams.get("discount");
+  const result = await context.storefront.graphql(CART_CREATE, {
+    variables: {
+      input: {
+        lines,
+        discountCodes: discountCode ? [discountCode] : [],
+        buyerIdentity: { countryCode: context.storefront.locale.country },
+      },
+    },
   });
-
-  const cartResult = result.cart;
-
-  if (result.errors?.length || !cartResult) {
+  if (result.errors) {
+    throw new Error(result.errors[0].message);
+  }
+  const payload = result.data?.cartCreate;
+  if (payload?.userErrors.length || !payload?.cart?.checkoutUrl) {
     throw new Response("Link may be expired. Try checking the URL.", {
       status: 410,
     });
   }
 
-  // Update cart id in cookie
-  const headers = cart.setCartId(cartResult.id);
-
-  // redirect to checkout
-  if (cartResult.checkoutUrl) {
-    return redirect(cartResult.checkoutUrl, { headers });
-  } else {
-    throw new Error("No checkout URL found");
-  }
+  return redirect(payload.cart.checkoutUrl, {
+    headers: { "Set-Cookie": createCartCookie(payload.cart.id) },
+  });
 }
 
 export default function Component() {

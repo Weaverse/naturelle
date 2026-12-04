@@ -1,8 +1,8 @@
-import type { HydrogenComponentProps } from "@weaverse/hydrogen";
-import { createSchema } from "@weaverse/hydrogen";
+import type { WeaverseComponentProps } from "@weaverse/hydrogen/react-router";
+import { createSchema } from "@weaverse/hydrogen/react-router";
 import type { RefObject } from "react";
 
-type SpacerProps = HydrogenComponentProps & {
+type SpacerProps = WeaverseComponentProps & {
   mobileHeight: number;
   desktopHeight: number;
   backgroundColor: string;

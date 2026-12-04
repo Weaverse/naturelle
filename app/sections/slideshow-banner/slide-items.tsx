@@ -1,8 +1,8 @@
 import {
   createSchema,
-  type HydrogenComponentProps,
+  type WeaverseComponentProps,
   IMAGES_PLACEHOLDERS,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import type { VariantProps } from "class-variance-authority";
 import { cva } from "class-variance-authority";
 import type { RefObject } from "react";
@@ -71,7 +71,7 @@ let variants = cva("w-full h-full flex flex-col [&_.paragraph]:mx-[unset]", {
 export interface SlideProps
   extends
     VariantProps<typeof variants>,
-    HydrogenComponentProps,
+    WeaverseComponentProps,
     OverlayAndBackgroundProps {
   backgroundColor: string;
 }

@@ -1,4 +1,5 @@
 import { data, type LoaderFunction } from "react-router";
+import { ensureSupportedLocale } from "~/utils/locale";
 import { getProductData } from "~/utils/product";
 
 function getRequestQueries<T = Record<string, string>>(request: Request) {
@@ -13,6 +14,7 @@ function getRequestQueries<T = Record<string, string>>(request: Request) {
 }
 
 export const loader: LoaderFunction = async ({ request, params, context }) => {
+  ensureSupportedLocale(request, context);
   try {
     const queries = getRequestQueries(request);
     switch (params.param) {

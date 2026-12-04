@@ -1,8 +1,8 @@
 import {
   createSchema,
-  type HydrogenComponentProps,
+  type WeaverseComponentProps,
   useTranslation,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import type { RefObject } from "react";
 import { StarRating } from "~/components/star-rating";
 import { useWeaverseStudioCheck } from "~/hooks/use-weaverse-studio-check";
@@ -39,7 +39,7 @@ export function isCompleteReview(data: ReviewData) {
   );
 }
 
-type ReviewProps = HydrogenComponentProps & ReviewData;
+type ReviewProps = WeaverseComponentProps & ReviewData;
 
 const Review = ({
   ref,

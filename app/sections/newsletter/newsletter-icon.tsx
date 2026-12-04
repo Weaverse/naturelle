@@ -1,10 +1,13 @@
-import { Image } from "@shopify/hydrogen";
-import type { HydrogenComponentProps, WeaverseImage } from "@weaverse/hydrogen";
-import { createSchema } from "@weaverse/hydrogen";
+import { ShopifyImage as Image } from "~/components/shopify-image";
+import type {
+  WeaverseComponentProps,
+  WeaverseImage,
+} from "@weaverse/hydrogen/react-router";
+import { createSchema } from "@weaverse/hydrogen/react-router";
 import type { RefObject } from "react";
 import { IconNewsletter } from "~/components/icon";
 
-interface NewsletterIconProps extends HydrogenComponentProps {
+interface NewsletterIconProps extends WeaverseComponentProps {
   iconImage: WeaverseImage;
   iconImageSize: number;
 }

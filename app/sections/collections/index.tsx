@@ -1,11 +1,11 @@
-import type { Image as ShopifyImage } from "@shopify/hydrogen/storefront-api-types";
+import { gql, type StorefrontApi } from "@shopify/hydrogen";
 import {
-  type ComponentLoaderArgs,
+  type WeaverseComponentLoaderArgs,
   createSchema,
   IMAGES_PLACEHOLDERS,
   useTranslation,
   type WeaverseCollection,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import { type CSSProperties, type RefObject, useState } from "react";
 import { Grid } from "swiper/modules";
 import { Swiper, type SwiperClass, SwiperSlide } from "swiper/react";
@@ -13,7 +13,9 @@ import { IconCaret } from "~/components/icon";
 import { Image } from "~/components/image";
 import { Link } from "~/components/link";
 import { layoutInputs, Section, type SectionProps } from "~/components/section";
+import { CACHE_DEFAULT } from "~/utils/cache";
 import { cn } from "~/utils/cn";
+import { unwrapStorefront } from "~/utils/storefront";
 
 interface CollectionsData {
   collections?: WeaverseCollection[];
@@ -25,17 +27,10 @@ interface CollectionsData {
   showArrow?: boolean;
 }
 
-export interface CollectionNode {
-  id: string;
-  title: string;
-  handle: string;
-  image: Partial<ShopifyImage> | null;
-}
-
 interface CollectionsProps
   extends SectionProps<CollectionsLoaderData>, CollectionsData {}
 
-export const COLLECTIONS_QUERY = `#graphql
+export const COLLECTIONS_QUERY = gql(`
   query collectionsByIds(
     $country: CountryCode
     $language: LanguageCode
@@ -56,12 +51,19 @@ export const COLLECTIONS_QUERY = `#graphql
       }
     }
   }
-` as const;
+`);
+
+export type CollectionNode = Extract<
+  NonNullable<
+    StorefrontApi.ResultOf<typeof COLLECTIONS_QUERY>["nodes"][number]
+  >,
+  { id: string }
+>;
 
 export async function loader({
   data,
   weaverse,
-}: ComponentLoaderArgs<CollectionsData>) {
+}: WeaverseComponentLoaderArgs<CollectionsData>) {
   const ids =
     data.collections
       ?.filter((collection) => Boolean(collection?.id))
@@ -71,15 +73,17 @@ export async function loader({
     return { collections: [] };
   }
 
-  const { country, language } = weaverse.storefront.i18n;
-  const { nodes } = await weaverse.storefront.query<{
-    nodes: (CollectionNode | null)[];
-  }>(COLLECTIONS_QUERY, {
-    variables: { country, language, ids },
-  });
+  const { nodes } = unwrapStorefront(
+    await weaverse.storefront.graphql(COLLECTIONS_QUERY, {
+      variables: { ids },
+      cache: CACHE_DEFAULT,
+    }),
+  );
 
   return {
-    collections: nodes.filter((node): node is CollectionNode => Boolean(node)),
+    collections: nodes.filter((node): node is CollectionNode =>
+      Boolean(node && "id" in node),
+    ),
   };
 }
 

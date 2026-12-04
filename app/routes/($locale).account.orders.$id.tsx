@@ -1,6 +1,5 @@
-import { flattenConnection, Image, Money } from "@shopify/hydrogen";
-import { useTranslation } from "@weaverse/hydrogen";
-import type { OrderLineItemFullFragment } from "customer-account-api.generated";
+import { flattenConnection } from "@shopify/hydrogen";
+import { useTranslation } from "@weaverse/hydrogen/react-router";
 import {
   type LoaderFunctionArgs,
   type MetaFunction,
@@ -9,12 +8,15 @@ import {
   useLoaderData,
 } from "react-router";
 import { CUSTOMER_ORDER_QUERY } from "~/graphql/customer-account/customer-order-query";
+import { Money } from "~/components/money";
+import { ShopifyImage as Image } from "~/components/shopify-image";
 import { useRootLoaderData } from "~/root";
 import { DEFAULT_LOCALE } from "~/utils/const";
 import { formatDate, formatNumber, prefixPathWithLocale } from "~/utils/locale";
+import type { OrderLineItemFullFragment } from "~/types/customer-account";
 
-export const meta: MetaFunction<typeof loader> = ({ data }) => {
-  return [{ title: `Order ${data?.order?.name}` }];
+export const meta: MetaFunction<typeof loader> = ({ loaderData }) => {
+  return [{ title: `Order ${loaderData?.order?.name}` }];
 };
 
 export async function loader({ params, context }: LoaderFunctionArgs) {
@@ -28,14 +30,14 @@ export async function loader({ params, context }: LoaderFunctionArgs) {
   }
 
   const orderId = atob(params.id);
-  const { data, errors } = await context.customerAccount.query(
+  const { data, errors } = await context.customerAccount.graphql(
     CUSTOMER_ORDER_QUERY,
     {
       variables: { orderId },
     },
   );
 
-  if (errors?.length || !data?.order) {
+  if (errors?.length || data?.order?.__typename !== "Order") {
     throw new Error("Order not found");
   }
 

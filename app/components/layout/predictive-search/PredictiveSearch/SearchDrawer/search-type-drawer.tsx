@@ -1,4 +1,4 @@
-import { useTranslation } from "@weaverse/hydrogen";
+import { useTranslation } from "@weaverse/hydrogen/react-router";
 import { useNavigate } from "react-router";
 import { IconClose, IconSearch } from "~/components/icon";
 import { Input } from "~/components/input";

@@ -1,8 +1,11 @@
-import { createSchema, type HydrogenComponentProps } from "@weaverse/hydrogen";
+import {
+  createSchema,
+  type WeaverseComponentProps,
+} from "@weaverse/hydrogen/react-router";
 import { Heart, Leaf, type LucideIcon, RefreshCw } from "lucide-react";
 import type { Ref } from "react";
 
-interface BadgesProps extends HydrogenComponentProps {
+interface BadgesProps extends WeaverseComponentProps {
   badge1: string;
   badge2: string;
   badge3: string;

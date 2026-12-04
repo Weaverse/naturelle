@@ -1,15 +1,15 @@
-import { Image } from "@shopify/hydrogen";
+import { ShopifyImage as Image } from "~/components/shopify-image";
 import {
   createSchema,
-  type HydrogenComponentProps,
+  type WeaverseComponentProps,
   IMAGES_PLACEHOLDERS,
   type WeaverseImage,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import React, { type CSSProperties, useRef } from "react";
 import { IconArrowSlideLeft, IconArrowSlideRight } from "~/components/icon";
 import { sectionImage } from "~/utils/section-placeholder";
 
-interface BeforeAndAfterProps extends HydrogenComponentProps {
+interface BeforeAndAfterProps extends WeaverseComponentProps {
   beforeImage?: WeaverseImage | string;
   afterImage?: WeaverseImage | string;
   separatorColor: string;

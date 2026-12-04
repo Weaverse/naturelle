@@ -1,11 +1,13 @@
-import { getSeoMeta, type SeoConfig } from "@shopify/hydrogen";
+import { gql } from "@shopify/hydrogen";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data } from "react-router";
 import invariant from "tiny-invariant";
 import { redirectIfHandleIsLocalized } from "~/.server/redirect";
 import { seoPayload } from "~/.server/seo";
-import { routeHeaders } from "~/utils/cache";
+import { CACHE_DEFAULT, routeHeaders } from "~/utils/cache";
 import { skipRevalidationForCartActions } from "~/utils/revalidation";
+import { unwrapStorefront } from "~/utils/storefront";
+import { getSeoMeta, type SeoConfig } from "~/utils/seo-meta";
 import { WeaverseContent } from "~/weaverse";
 
 export const headers = routeHeaders;
@@ -15,12 +17,12 @@ export async function loader({ request, params, context }: LoaderFunctionArgs) {
   invariant(params.handle, "Missing page handle");
 
   const [shopAndPage, weaverseData] = await Promise.all([
-    context.storefront.query(PAGE_QUERY, {
-      variables: {
-        handle: params.handle,
-        language: context.storefront.i18n.language,
-      },
-    }),
+    context.storefront
+      .graphql(PAGE_QUERY, {
+        variables: { handle: params.handle },
+        cache: CACHE_DEFAULT,
+      })
+      .then(unwrapStorefront),
     context.weaverse.loadPage({
       type: "PAGE",
       handle: params.handle,
@@ -45,14 +47,14 @@ export async function loader({ request, params, context }: LoaderFunctionArgs) {
   });
 }
 
-export const meta: MetaFunction<typeof loader> = ({ data: loaderData }) => {
+export const meta: MetaFunction<typeof loader> = ({ loaderData }) => {
   return getSeoMeta(loaderData?.seo as SeoConfig);
 };
 export default function Page() {
   return <WeaverseContent />;
 }
 
-const PAGE_QUERY = `#graphql
+const PAGE_QUERY = gql(`
   query PageDetails($language: LanguageCode, $handle: String!)
   @inContext(language: $language) {
     page(handle: $handle) {
@@ -66,4 +68,4 @@ const PAGE_QUERY = `#graphql
       }
     }
   }
-`;
+`);

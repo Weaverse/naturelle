@@ -1,15 +1,15 @@
-import { Image } from "@shopify/hydrogen";
+import { ShopifyImage as Image } from "~/components/shopify-image";
 import type {
-  ComponentLoaderArgs,
+  WeaverseComponentLoaderArgs,
   WeaverseImage,
   WeaverseProduct,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import {
   createSchema,
   IMAGES_PLACEHOLDERS,
   useChildInstances,
   useTranslation,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import clsx from "clsx";
 import type { CSSProperties, RefObject } from "react";
 import type { ProductQuery } from "storefront-api.generated";
@@ -21,10 +21,12 @@ import { StarRating } from "~/components/star-rating";
 import { PRODUCT_QUERY } from "~/graphql/queries";
 import { useWeaverseStudioCheck } from "~/hooks/use-weaverse-studio-check";
 import { useRootLoaderData } from "~/root";
+import { CACHE_DEFAULT } from "~/utils/cache";
 import { cn } from "~/utils/cn";
 import { DEFAULT_LOCALE } from "~/utils/const";
 import { formatNumber } from "~/utils/locale";
 import { sectionImage } from "~/utils/section-placeholder";
+import { unwrapStorefront } from "~/utils/storefront";
 import { isCompleteReview } from "./review";
 
 interface TestimonialsData {
@@ -45,25 +47,23 @@ interface TestimonialsData {
 export const loader = async ({
   weaverse,
   data,
-}: ComponentLoaderArgs<TestimonialsData>) => {
+}: WeaverseComponentLoaderArgs<TestimonialsData>) => {
   if (!data?.product?.handle?.trim()) {
     return null;
   }
 
   let metafield =
     weaverse.env.PRODUCT_CUSTOM_DATA_METAFIELD || "custom.details";
-  const productData = await weaverse.storefront.query<ProductQuery>(
-    PRODUCT_QUERY,
-    {
+  const productData = unwrapStorefront<ProductQuery>(
+    await weaverse.storefront.graphql(PRODUCT_QUERY, {
       variables: {
         handle: data.product.handle,
         selectedOptions: [],
         namespace: metafield.split(".")[0],
         key: metafield.split(".")[1],
-        language: weaverse.storefront.i18n.language,
-        country: weaverse.storefront.i18n.country,
       },
-    },
+      cache: CACHE_DEFAULT,
+    }),
   );
 
   return {

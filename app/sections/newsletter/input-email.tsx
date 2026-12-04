@@ -1,5 +1,5 @@
-import type { HydrogenComponentProps } from "@weaverse/hydrogen";
-import { createSchema, useTranslation } from "@weaverse/hydrogen";
+import type { WeaverseComponentProps } from "@weaverse/hydrogen/react-router";
+import { createSchema, useTranslation } from "@weaverse/hydrogen/react-router";
 import clsx from "clsx";
 import type { RefObject } from "react";
 import { useEffect, useRef } from "react";
@@ -18,7 +18,7 @@ type VariantStyle =
   | "decor"
   | null
   | undefined;
-interface InputEmailProps extends HydrogenComponentProps {
+interface InputEmailProps extends WeaverseComponentProps {
   placeholder: string;
   buttonLabel: string;
   buttonStyle: VariantStyle;

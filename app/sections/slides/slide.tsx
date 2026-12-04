@@ -6,9 +6,15 @@ import {
   Sparkle,
   Sun,
 } from "@phosphor-icons/react";
-import { Image } from "@shopify/hydrogen";
-import type { HydrogenComponentProps, WeaverseImage } from "@weaverse/hydrogen";
-import { createSchema, IMAGES_PLACEHOLDERS } from "@weaverse/hydrogen";
+import { ShopifyImage as Image } from "~/components/shopify-image";
+import type {
+  WeaverseComponentProps,
+  WeaverseImage,
+} from "@weaverse/hydrogen/react-router";
+import {
+  createSchema,
+  IMAGES_PLACEHOLDERS,
+} from "@weaverse/hydrogen/react-router";
 import clsx from "clsx";
 import type { CSSProperties, RefObject } from "react";
 import { useSwiper } from "swiper/react";
@@ -16,7 +22,7 @@ import { IconArrowLeft, IconArrowRight } from "~/components/icon";
 import { sectionImage } from "~/utils/section-placeholder";
 
 type AlignImage = "left" | "right";
-interface SlideProps extends HydrogenComponentProps {
+interface SlideProps extends WeaverseComponentProps {
   backgroundImage?: WeaverseImage;
   backgroundColor: string;
   navigationBackgroundColor: string;

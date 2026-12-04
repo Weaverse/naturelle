@@ -1,12 +1,13 @@
+import { gql } from "@shopify/hydrogen";
 import type { Image as ShopifyImage } from "@shopify/hydrogen/storefront-api-types";
 import {
-  type ComponentLoaderArgs,
+  type WeaverseComponentLoaderArgs,
   createSchema,
-  type HydrogenComponentProps,
+  type WeaverseComponentProps,
   IMAGES_PLACEHOLDERS,
   useTranslation,
   type WeaverseCollection,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import type { RefObject } from "react";
 import type { ProductCardFragment } from "storefront-api.generated";
 import { buttonVariants } from "~/components/button";
@@ -15,10 +16,12 @@ import { Link } from "~/components/link";
 import { ProductCard } from "~/components/product/product-card";
 import { PRODUCT_CARD_FRAGMENT } from "~/graphql/fragments";
 import { useRootLoaderData } from "~/root";
+import { CACHE_DEFAULT } from "~/utils/cache";
 import { cn } from "~/utils/cn";
 import { DEFAULT_LOCALE } from "~/utils/const";
 import { getImageLoadingPriority } from "~/utils/image";
 import { formatCurrency } from "~/utils/locale";
+import { unwrapStorefront } from "~/utils/storefront";
 
 type ProductGridListData = {
   collection?: WeaverseCollection;
@@ -42,10 +45,11 @@ interface CollectionData {
 
 interface ProductGridListProps
   extends
-    HydrogenComponentProps<Awaited<ReturnType<typeof loader>>>,
+    WeaverseComponentProps<Awaited<ReturnType<typeof loader>>>,
     ProductGridListData {}
 
-const PRODUCT_GRID_QUERY = `#graphql
+const PRODUCT_GRID_QUERY = gql(
+  `
   query ProductGridCollection(
     $country: CountryCode
     $language: LanguageCode
@@ -64,27 +68,26 @@ const PRODUCT_GRID_QUERY = `#graphql
       }
     }
   }
-  ${PRODUCT_CARD_FRAGMENT}
-` as const;
+`,
+  [PRODUCT_CARD_FRAGMENT],
+);
 
 export const loader = async ({
   data,
   weaverse,
-}: ComponentLoaderArgs<ProductGridListData>) => {
+}: WeaverseComponentLoaderArgs<ProductGridListData>) => {
   if (!data?.collection?.handle?.trim()) {
     return null;
   }
 
-  const { country, language } = weaverse.storefront.i18n;
-  const result = await weaverse.storefront.query<{
+  const result = unwrapStorefront<{
     collection: CollectionData | null;
-  }>(PRODUCT_GRID_QUERY, {
-    variables: {
-      handle: data.collection.handle,
-      country,
-      language,
-    },
-  });
+  }>(
+    await weaverse.storefront.graphql(PRODUCT_GRID_QUERY, {
+      variables: { handle: data.collection.handle },
+      cache: CACHE_DEFAULT,
+    }),
+  );
 
   return result;
 };

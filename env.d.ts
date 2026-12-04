@@ -3,10 +3,8 @@
 
 // Enhance TypeScript's built-in typings.
 import "@total-typescript/ts-reset";
-import type { HydrogenEnv, HydrogenSessionData } from "@shopify/hydrogen";
-import type { WeaverseClient } from "@weaverse/hydrogen";
-import type { createHydrogenRouterContext } from "./app/.server/context";
-import type { I18nLocale, StoreLocalization } from "./app/types/type-locale";
+import type { WeaverseEnv } from "@weaverse/hydrogen/react-router";
+import type { AppContext } from "./app/.server/context";
 
 declare global {
   /**
@@ -14,35 +12,31 @@ declare global {
    */
   const process: { env: { NODE_ENV: "production" | "development" } };
 
-  interface Env extends HydrogenEnv {
-    // declare additional Env parameter use in the fetch handler and Remix loader context here
+  interface Env extends WeaverseEnv {
+    SESSION_SECRET: string;
+    PUBLIC_STORE_DOMAIN: string;
+    PUBLIC_STOREFRONT_API_TOKEN: string;
+    PRIVATE_STOREFRONT_API_TOKEN?: string;
+    PUBLIC_STOREFRONT_ID: string;
+    PUBLIC_CHECKOUT_DOMAIN: string;
+    SHOP_ID: string;
+    PUBLIC_CUSTOMER_ACCOUNT_API_CLIENT_ID: string;
     PUBLIC_GOOGLE_GTM_ID: string;
     JUDGEME_PRIVATE_API_TOKEN: string;
     KLAVIYO_PRIVATE_API_TOKEN: string;
     KLAVIYO_NEWSLETTER_LIST_ID: string;
     PRODUCT_CUSTOM_DATA_METAFIELD: string;
     METAOBJECT_COLORS_TYPE: string;
-    PUBLIC_CHECKOUT_DOMAIN: string;
-    PUBLIC_STOREFRONT_ID: string;
+    STORE_EMAIL?: string;
     WEAVERSE_HOST?: string;
     WEAVERSE_API_BASE?: string;
+    WEAVERSE_API_KEY?: string;
   }
 }
 
 declare module "react-router" {
-  import type { Storefront as StorefrontBase } from "@shopify/hydrogen";
-
-  interface AppLoadContext extends Awaited<
-    ReturnType<typeof createHydrogenRouterContext>
-  > {
-    // to change context type, change the return of createHydrogenRouterContext() instead
-    storefront: Omit<StorefrontBase, "i18n"> & {
-      i18n: I18nLocale;
-    };
-    weaverse: WeaverseClient;
-    localization: StoreLocalization;
-    additionalContext: HydrogenAdditionalContext;
-  }
+  interface AppLoadContext extends AppContext {}
+  interface RouterContextProvider extends AppContext {}
 
   // TODO: remove this once we've migrated our loaders to `Route.ActionArgs`
   interface LoaderFunctionArgs {
@@ -52,10 +46,6 @@ declare module "react-router" {
   // TODO: remove this once we've migrated our loaders to `Route.ActionArgs`
   interface ActionFunctionArgs {
     context: AppLoadContext;
-  }
-
-  interface SessionData extends HydrogenSessionData {
-    // declare local additions to the Remix session data here
   }
 }
 

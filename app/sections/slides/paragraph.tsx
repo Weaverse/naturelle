@@ -1,4 +1,4 @@
-import { createSchema } from "@weaverse/hydrogen";
+import { createSchema } from "@weaverse/hydrogen/react-router";
 import { schema as paragraphSchema } from "~/components/paragraph";
 
 export { default } from "~/components/paragraph";

@@ -1,4 +1,4 @@
-import { createSchema } from "@weaverse/hydrogen";
+import { createSchema } from "@weaverse/hydrogen/react-router";
 import type React from "react";
 import { Section, type SectionProps } from "~/components/section";
 

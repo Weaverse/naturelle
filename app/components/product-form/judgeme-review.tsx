@@ -1,9 +1,9 @@
-import type { HydrogenComponentProps } from "@weaverse/hydrogen";
+import type { WeaverseComponentProps } from "@weaverse/hydrogen/react-router";
 import {
   createSchema,
   useParentInstance,
   useTranslation,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import { type RefObject, useEffect } from "react";
 import { useFetcher, useLoaderData } from "react-router";
 import { usePrefixPathWithLocale } from "~/utils/locale";
@@ -18,7 +18,7 @@ type JudgemeReviewsData = {
 let JudgemeReview = ({
   ref,
   ...props
-}: HydrogenComponentProps & { ref?: RefObject<HTMLDivElement | null> }) => {
+}: WeaverseComponentProps & { ref?: RefObject<HTMLDivElement | null> }) => {
   const { t } = useTranslation();
   let loaderData = useLoaderData<{
     judgemeReviews: JudgemeReviewsData;
