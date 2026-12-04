@@ -1,11 +1,12 @@
 import * as Dialog from "@radix-ui/react-dialog";
+import { useLocale } from "@shopify/hydrogen/react";
 import { useTranslation } from "@weaverse/hydrogen/react-router";
 import { type FormEvent, useEffect, useId, useState } from "react";
 import { useLocation } from "react-router";
 import { Button } from "~/components/button";
 import { IconCheckSquare, IconClose, IconXSquare } from "~/components/icon";
 import { Input } from "~/components/input";
-import { CART_GIFT_CARDS_PATH } from "~/utils/cart-code";
+import { CART_GIFT_CARDS_PATH, getLocalizedCartPath } from "~/utils/cart-code";
 import { cn } from "~/utils/cn";
 import {
   type CartData,
@@ -45,9 +46,9 @@ export function CartActionBanner({
   );
 }
 
-export async function postGiftCards(body: GiftCardsRequest) {
+export async function postGiftCards(path: string, body: GiftCardsRequest) {
   try {
-    const response = await fetch(CART_GIFT_CARDS_PATH, {
+    const response = await fetch(path, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
@@ -266,12 +267,14 @@ export function GiftCardDialog({
   onPendingChange?: (pending: boolean) => void;
 }) {
   const { t } = useTranslation();
+  const { pathPrefix } = useLocale();
   const { refresh } = useCartActions();
   const { pathname, search } = useLocation();
   const [code, setCode] = useState("");
   const [status, setStatus] = useState<
     "idle" | "loading" | "success" | "error"
   >("idle");
+  const giftCardsPath = getLocalizedCartPath(pathPrefix, CART_GIFT_CARDS_PATH);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -282,7 +285,7 @@ export function GiftCardDialog({
     setStatus("loading");
     onPendingChange?.(true);
     try {
-      const errors = await postGiftCards({
+      const errors = await postGiftCards(giftCardsPath, {
         intent: "add",
         giftCardCodes: [giftCardCode],
       });
@@ -299,7 +302,7 @@ export function GiftCardDialog({
     <DialogFrame title={t("cart.giftCardTitle")} layout={layout}>
       <form
         method="post"
-        action={CART_GIFT_CARDS_PATH}
+        action={giftCardsPath}
         onSubmit={handleSubmit}
         className="flex flex-col gap-2"
       >

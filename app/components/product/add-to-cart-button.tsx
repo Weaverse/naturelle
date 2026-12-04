@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "~/components/button";
 import { useCart, useCartForm } from "~/components/cart/cart-store";
 import { useCartStore } from "~/components/cart/store";
+import { completeAddToCartAttempt } from "~/utils/add-to-cart-error";
 import { cn } from "~/utils/cn";
 
 type AddLine = {
@@ -80,6 +81,7 @@ function OptimisticAddToCartButton({
   const line = lines[0];
   const { errors, formProps, pending, register } = useOptimisticProductForm();
   const [submitted, setSubmitted] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const observedPending = useRef(false);
   const hasValidLine = Boolean(
     line?.merchandiseId &&
@@ -102,9 +104,10 @@ function OptimisticAddToCartButton({
     observedPending.current = false;
     setSubmitted(false);
     onFetchingStateChange?.("idle");
-    if (errors.userErrors.length === 0 && errors.networkErrors.length === 0) {
-      onAdded?.();
-    }
+    completeAddToCartAttempt(errors.userErrors, errors.networkErrors, {
+      onMessage: setErrorMessage,
+      onSuccess: onAdded,
+    });
   }, [errors, onAdded, onFetchingStateChange, pending, submitted]);
 
   if (!line) {
@@ -115,6 +118,7 @@ function OptimisticAddToCartButton({
     <form
       {...formProps({
         beforeSubmit: () => {
+          setErrorMessage(null);
           setSubmitted(true);
           onFetchingStateChange?.("submitting");
           useCartStore.getState().open();
@@ -154,6 +158,14 @@ function OptimisticAddToCartButton({
       >
         {children}
       </Button>
+      {errorMessage ? (
+        <p
+          role="alert"
+          className="mt-2 font-body text-sm leading-[160%] text-red-600"
+        >
+          {errorMessage}
+        </p>
+      ) : null}
     </form>
   );
 }
@@ -174,6 +186,8 @@ function CartAddToCartButton({
   const pending = useCart((state) => state.pending.cost === true);
   const errors = useCart((state) => state.errors);
   const [submitted, setSubmitted] = useState(false);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const observedPending = useRef(false);
   const hasValidLine = Boolean(
     line?.merchandiseId &&
     Number.isInteger(line.quantity ?? 1) &&
@@ -181,14 +195,24 @@ function CartAddToCartButton({
   );
 
   useEffect(() => {
-    if (!submitted || pending) {
+    if (!submitted) {
       return;
     }
+    if (pending) {
+      observedPending.current = true;
+      return;
+    }
+    if (!observedPending.current) {
+      return;
+    }
+
+    observedPending.current = false;
     setSubmitted(false);
     onFetchingStateChange?.("idle");
-    if (errors.cart.userErrors.length === 0 && errors.network.length === 0) {
-      onAdded?.();
-    }
+    completeAddToCartAttempt(errors.cart.userErrors, errors.network, {
+      onMessage: setErrorMessage,
+      onSuccess: onAdded,
+    });
   }, [errors, onAdded, onFetchingStateChange, pending, submitted]);
 
   if (!line) {
@@ -199,6 +223,7 @@ function CartAddToCartButton({
     <form
       {...formProps({
         afterSubmit: () => {
+          setErrorMessage(null);
           setSubmitted(true);
           onFetchingStateChange?.("submitting");
           useCartStore.getState().open();
@@ -245,6 +270,14 @@ function CartAddToCartButton({
       >
         {children}
       </Button>
+      {errorMessage ? (
+        <p
+          role="alert"
+          className="mt-2 font-body text-sm leading-[160%] text-red-600"
+        >
+          {errorMessage}
+        </p>
+      ) : null}
     </form>
   );
 }

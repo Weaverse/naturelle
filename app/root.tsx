@@ -1,4 +1,4 @@
-import { ShopifyScripts } from "@shopify/hydrogen/react";
+import { LocaleProvider, ShopifyScripts } from "@shopify/hydrogen/react";
 import {
   IMAGES_PLACEHOLDERS,
   useTranslation,
@@ -135,21 +135,23 @@ export const Layout = withWeaverse(function RootLayout({
         className="transition-opacity !opacity-100 duration-300"
       >
         {data ? (
-          <CartProvider>
-            <CustomAnalytics />
-            <PageView />
-            <CartAnalytics />
-            <a href="#mainContent" className="sr-only">
-              {t("accessibility.skipToContent")}
-            </a>
-            <Fragment key={`${locale.language}-${locale.country}`}>
-              <Header />
-              <main id="mainContent" className="grow">
-                {children}
-              </main>
-              <Footer />
-            </Fragment>
-          </CartProvider>
+          <LocaleProvider locale={locale}>
+            <CartProvider>
+              <CustomAnalytics />
+              <PageView />
+              <CartAnalytics />
+              <a href="#mainContent" className="sr-only">
+                {t("accessibility.skipToContent")}
+              </a>
+              <Fragment key={`${locale.language}-${locale.country}`}>
+                <Header />
+                <main id="mainContent" className="grow">
+                  {children}
+                </main>
+                <Footer />
+              </Fragment>
+            </CartProvider>
+          </LocaleProvider>
         ) : (
           children
         )}

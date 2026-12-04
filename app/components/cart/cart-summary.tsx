@@ -1,5 +1,6 @@
 import { CircleNotchIcon, XIcon } from "@phosphor-icons/react";
 import * as Dialog from "@radix-ui/react-dialog";
+import { useLocale } from "@shopify/hydrogen/react";
 import {
   useThemeSettings,
   useTranslation,
@@ -11,7 +12,11 @@ import { Input } from "~/components/input";
 import { Link } from "~/components/link";
 import { Money } from "~/components/money";
 import { trackCheckoutStarted } from "~/components/root/analytics";
-import { CART_CODES_PATH, CART_GIFT_CARDS_PATH } from "~/utils/cart-code";
+import {
+  CART_CODES_PATH,
+  CART_GIFT_CARDS_PATH,
+  getLocalizedCartPath,
+} from "~/utils/cart-code";
 import { cn } from "~/utils/cn";
 import {
   CartActionBanner,
@@ -418,12 +423,14 @@ function PageCartCodeForm({
   onPendingChange: (pending: boolean) => void;
 }) {
   const { t } = useTranslation();
+  const { pathPrefix } = useLocale();
   const { refresh } = useCartActions();
   const { pathname, search } = useLocation();
   const [code, setCode] = useState("");
   const [status, setStatus] = useState<
     "idle" | "loading" | "discount" | "gift-card" | "error"
   >("idle");
+  const cartCodesPath = getLocalizedCartPath(pathPrefix, CART_CODES_PATH);
 
   if (!enabled) {
     return null;
@@ -439,7 +446,7 @@ function PageCartCodeForm({
     setStatus("loading");
     onPendingChange(true);
     try {
-      const response = await fetch(CART_CODES_PATH, {
+      const response = await fetch(cartCodesPath, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -470,7 +477,7 @@ function PageCartCodeForm({
   return (
     <form
       method="post"
-      action={CART_CODES_PATH}
+      action={cartCodesPath}
       className="flex flex-col gap-2"
       onSubmit={handleSubmit}
     >
@@ -594,16 +601,18 @@ function GiftCardChip({
   onPendingChange: (pending: boolean) => void;
 }) {
   const { t } = useTranslation();
+  const { pathPrefix } = useLocale();
   const { refresh } = useCartActions();
   const { pathname, search } = useLocation();
   const [removing, setRemoving] = useState(false);
+  const giftCardsPath = getLocalizedCartPath(pathPrefix, CART_GIFT_CARDS_PATH);
 
   async function handleSubmit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
     setRemoving(true);
     onPendingChange(true);
     try {
-      const errors = await postGiftCards({
+      const errors = await postGiftCards(giftCardsPath, {
         intent: "remove",
         appliedGiftCardIds: [giftCard.id],
       });
@@ -619,7 +628,7 @@ function GiftCardChip({
   return (
     <div className="flex items-center gap-2 rounded-lg bg-background-subtle-2 px-2 py-1 text-xs leading-none tracking-[0.24px] text-text-subtle [&>form]:flex">
       <span>***{giftCard.lastCharacters}</span>
-      <form method="post" action={CART_GIFT_CARDS_PATH} onSubmit={handleSubmit}>
+      <form method="post" action={giftCardsPath} onSubmit={handleSubmit}>
         <input type="hidden" name="intent" value="remove" />
         <input type="hidden" name="appliedGiftCardIds" value={giftCard.id} />
         <input type="hidden" name="redirectTo" value={pathname + search} />
