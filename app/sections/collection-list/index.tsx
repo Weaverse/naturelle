@@ -1,4 +1,4 @@
-import { createSchema } from "@weaverse/hydrogen";
+import { createSchema } from "@weaverse/hydrogen/react-router";
 import type { CSSProperties, RefObject } from "react";
 import { layoutInputs, Section, type SectionProps } from "~/components/section";
 import { cn } from "~/utils/cn";
@@ -58,9 +58,7 @@ export const schema = createSchema({
   type: "collection-list",
   title: "Collection list",
   limit: 1,
-  enabledOn: {
-    pages: ["COLLECTION_LIST"],
-  },
+  enabled: ({ page }) => page.type === "COLLECTION_LIST",
   settings: [
     {
       group: "Layout",

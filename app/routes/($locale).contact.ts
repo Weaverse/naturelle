@@ -1,6 +1,8 @@
 import { type ActionFunction, data } from "react-router";
+import { ensureSupportedLocale } from "~/utils/locale";
 
 export const action: ActionFunction = async ({ request, context }) => {
+  ensureSupportedLocale(request, context);
   let { env } = context;
   const formData = await request.formData();
   let url = `${env.WEAVERSE_HOST}/api/public/mail`;

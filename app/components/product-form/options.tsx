@@ -1,6 +1,6 @@
-import type { MappedProductOptions } from "@shopify/hydrogen";
 import clsx from "clsx";
 import { Image } from "~/components/image";
+import type { MappedProductOptions } from "~/utils/product-options";
 import type { VariantDisplayType } from "./variants";
 
 type ShopifyOptionValue = MappedProductOptions["optionValues"][number];

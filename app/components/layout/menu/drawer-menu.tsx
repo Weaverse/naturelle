@@ -1,5 +1,5 @@
 import { Disclosure } from "@headlessui/react";
-import { useTranslation } from "@weaverse/hydrogen";
+import { useTranslation } from "@weaverse/hydrogen/react-router";
 import { AnimatePresence, motion } from "framer-motion";
 import { type ReactNode, useState } from "react";
 import { Image } from "~/components/image";

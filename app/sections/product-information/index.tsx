@@ -1,10 +1,11 @@
 import { Disclosure } from "@headlessui/react";
-import { Money, RichText, ShopPayButton } from "@shopify/hydrogen";
+import { Money } from "~/components/money";
+import { RichText } from "~/components/rich-text";
 import {
   createSchema,
   useThemeSettings,
   useTranslation,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import clsx from "clsx";
 import type { RefObject } from "react";
 import { useLoaderData } from "react-router";
@@ -13,6 +14,7 @@ import { IconCaret, Leaf, Truck, Undo2 } from "~/components/icon";
 import { Link } from "~/components/link";
 import { AddToCartButton } from "~/components/product/add-to-cart-button";
 import { BackInStockForm } from "~/components/product/back-in-stock-form";
+import { ProductShopPayButton } from "~/components/product/product-shop-pay-button";
 import { LowStockIndicator } from "~/components/product/low-stock-indicator";
 import {
   getProductBadge,
@@ -376,18 +378,13 @@ let ProductInformation = ({
                 </div>
                 {selectedVariant?.availableForSale &&
                   !selectedSellingPlanId && (
-                    <div
+                    <ProductShopPayButton
                       data-motion="fade-up"
                       className="sm:w-(--width-button)"
-                    >
-                      <ShopPayButton
-                        width="100%"
-                        variantIdsAndQuantities={[
-                          { id: selectedVariant?.id, quantity },
-                        ]}
-                        storeDomain={storeDomain}
-                      />
-                    </div>
+                      disabled={isLoading}
+                      width="100%"
+                      variants={[{ id: selectedVariant?.id, quantity }]}
+                    />
                   )}
               </div>
               <BackInStockForm
@@ -503,9 +500,7 @@ export const schema = createSchema({
   title: "Product information",
   childTypes: ["judgeme"],
   limit: 1,
-  enabledOn: {
-    pages: ["PRODUCT"],
-  },
+  enabled: ({ page }) => page.type === "PRODUCT",
   settings: [
     {
       group: "Layout",

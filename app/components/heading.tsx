@@ -1,8 +1,8 @@
 import type {
-  HydrogenComponentProps,
+  WeaverseComponentProps,
   InspectorGroup,
-} from "@weaverse/hydrogen";
-import { createSchema } from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
+import { createSchema } from "@weaverse/hydrogen/react-router";
 import type { VariantProps } from "class-variance-authority";
 import { cva } from "class-variance-authority";
 import type React from "react";
@@ -88,7 +88,7 @@ export interface HeadingProps
   extends
     VariantProps<typeof variants>,
     VariantProps<typeof fontSizeVariants>,
-    Partial<HydrogenComponentProps> {
+    Partial<WeaverseComponentProps> {
   as?: "h1" | "h2" | "h3" | "h4" | "h5" | "h6";
   content: string;
   color?: string;

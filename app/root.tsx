@@ -1,16 +1,9 @@
-import {
-  Analytics,
-  type CartReturn,
-  getSeoMeta,
-  Image,
-  type SeoConfig,
-  useNonce,
-} from "@shopify/hydrogen";
+import { LocaleProvider, ShopifyScripts } from "@shopify/hydrogen/react";
 import {
   IMAGES_PLACEHOLDERS,
   useTranslation,
   withWeaverse,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import { Fragment } from "react";
 import {
   isRouteErrorResponse,
@@ -23,18 +16,22 @@ import {
   ScrollRestoration,
   useLocation,
   useMatches,
+  useNavigate,
   useRouteError,
   useRouteLoaderData,
 } from "react-router";
 import { Button } from "~/components/button";
-import { CartStoreSync } from "~/components/cart/cart-sync";
-import { useCartStore } from "~/components/cart/store";
+import { CartProvider } from "~/components/cart/cart-store";
 import { Footer } from "~/components/layout/footer";
 import { Header } from "~/components/layout/header";
+import { CartAnalytics, PageView } from "~/components/root/analytics-views";
 import { CustomAnalytics } from "~/components/root/analytics";
 import { GlobalLoading } from "~/components/root/global-loading";
 import { Preloader } from "~/components/root/preloader";
+import { ShopifyImage as Image } from "~/components/shopify-image";
 import { skipRevalidationForCartActions } from "~/utils/revalidation";
+import { routeTemplates } from "~/utils/route-templates";
+import { getSeoMeta, type SeoConfig } from "~/utils/seo-meta";
 import tailwind from "./styles/app.css?url";
 import { GlobalStyle } from "./weaverse/style";
 import "@fontsource-variable/montserrat";
@@ -44,8 +41,10 @@ import "@fontsource/playfair-display";
 import { DEFAULT_LOCALE } from "./utils/const";
 import { intlLocale } from "./utils/locale";
 import { loadCriticalData, loadDeferredData } from "./utils/root.server";
+import { useNonce } from "./utils/csp";
 
 export type RootLoader = typeof loader;
+export type RootLoaderData = Awaited<ReturnType<typeof loader>>;
 
 export const shouldRevalidate = skipRevalidationForCartActions;
 
@@ -59,6 +58,7 @@ export function links() {
       rel: "preconnect",
       href: "https://shop.app",
     },
+    { rel: "ucp", href: "/.well-known/ucp" },
     { rel: "icon", type: "image/svg+xml", href: "/favicon.ico" },
   ];
 }
@@ -68,7 +68,7 @@ export function links() {
  */
 export const useRootLoaderData = () => {
   const [root] = useMatches();
-  return root?.data as Awaited<ReturnType<typeof loader>>;
+  return root?.loaderData as RootLoaderData;
 };
 
 export async function loader(args: LoaderFunctionArgs) {
@@ -84,8 +84,8 @@ export async function loader(args: LoaderFunctionArgs) {
   };
 }
 
-export const meta = ({ data }: MetaArgs<typeof loader>) => {
-  return getSeoMeta(data?.seo as SeoConfig);
+export const meta = ({ loaderData }: MetaArgs<typeof loader>) => {
+  return getSeoMeta(loaderData?.seo as SeoConfig);
 };
 
 export const Layout = withWeaverse(function RootLayout({
@@ -94,11 +94,11 @@ export const Layout = withWeaverse(function RootLayout({
   children?: React.ReactNode;
 }) {
   const location = useLocation();
+  const navigate = useNavigate();
   const nonce = useNonce();
   const { t } = useTranslation();
   const data = useRouteLoaderData<RootLoader>("root");
   const locale = data?.selectedLocale ?? DEFAULT_LOCALE;
-  const serverCart = useCartStore((state) => state.serverCart);
 
   // Bypass Weaverse theme layout for Hydrogen dev tools
   if (
@@ -114,6 +114,18 @@ export const Layout = withWeaverse(function RootLayout({
         <meta charSet="utf-8" />
         <meta name="viewport" content="width=device-width,initial-scale=1" />
         <link rel="stylesheet" href={tailwind} />
+        {data ? (
+          <ShopifyScripts
+            nonce={nonce}
+            shop={data.shopifyScripts.shop}
+            i18n={data.shopifyScripts.i18n}
+            analytics={{ channel: data.shopifyScripts.channel }}
+            shopifyAnalytics={data.shopifyScripts.shopifyAnalytics}
+            consent={{ mode: data.consent.mode }}
+            routes={routeTemplates}
+            navigate={navigate}
+          />
+        ) : null}
         <Meta />
         <Links />
         <GlobalStyle />
@@ -123,24 +135,23 @@ export const Layout = withWeaverse(function RootLayout({
         className="transition-opacity !opacity-100 duration-300"
       >
         {data ? (
-          <Analytics.Provider
-            cart={serverCart as unknown as CartReturn}
-            shop={data.shop}
-            consent={data.consent}
-          >
-            <CartStoreSync />
-            <a href="#mainContent" className="sr-only">
-              {t("accessibility.skipToContent")}
-            </a>
-            <Fragment key={`${locale.language}-${locale.country}`}>
-              <Header />
-              <main id="mainContent" className="grow">
-                {children}
-              </main>
-              <Footer />
-            </Fragment>
-            <CustomAnalytics />
-          </Analytics.Provider>
+          <LocaleProvider locale={locale}>
+            <CartProvider>
+              <CustomAnalytics />
+              <PageView />
+              <CartAnalytics />
+              <a href="#mainContent" className="sr-only">
+                {t("accessibility.skipToContent")}
+              </a>
+              <Fragment key={`${locale.language}-${locale.country}`}>
+                <Header />
+                <main id="mainContent" className="grow">
+                  {children}
+                </main>
+                <Footer />
+              </Fragment>
+            </CartProvider>
+          </LocaleProvider>
         ) : (
           children
         )}

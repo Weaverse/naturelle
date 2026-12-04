@@ -1,8 +1,8 @@
 import {
-  type HydrogenThemeSchema,
+  type WeaverseThemeSchema,
   IMAGES_PLACEHOLDERS,
   type InspectorGroup,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import { DEFAULT_VARIANT_DISPLAY_SETTINGS } from "~/components/product-form/variants";
 import enUS from "~/locales/en-us.json";
 import type { StoreLocalization } from "~/types/type-locale";
@@ -48,7 +48,7 @@ function announcementMessageInputs(
   ];
 }
 
-export const themeSchema: HydrogenThemeSchema = {
+export const themeSchema: WeaverseThemeSchema = {
   info: {
     version,
     author: "Weaverse",
@@ -1343,7 +1343,7 @@ export const themeSchema: HydrogenThemeSchema = {
 
 export function getThemeSchema(
   localization: StoreLocalization,
-): HydrogenThemeSchema {
+): WeaverseThemeSchema {
   return {
     ...themeSchema,
     i18n: {

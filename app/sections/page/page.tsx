@@ -1,12 +1,12 @@
-import type { HydrogenComponentProps } from "@weaverse/hydrogen";
-import { createSchema } from "@weaverse/hydrogen";
+import type { WeaverseComponentProps } from "@weaverse/hydrogen/react-router";
+import { createSchema } from "@weaverse/hydrogen/react-router";
 import type { RefObject } from "react";
 import { useLoaderData } from "react-router";
 import type { PageDetailsQuery } from "storefront-api.generated";
 import { PageHeader, Section } from "~/components/text";
 import { usePrefixClassNames } from "~/utils/misc";
 
-interface PageProps extends HydrogenComponentProps {
+interface PageProps extends WeaverseComponentProps {
   paddingTop: number;
   paddingBottom: number;
 }
@@ -52,9 +52,7 @@ export const schema = createSchema({
   type: "page",
   title: "Page",
   limit: 1,
-  enabledOn: {
-    pages: ["PAGE"],
-  },
+  enabled: ({ page }) => page.type === "PAGE",
   settings: [
     {
       group: "Page",

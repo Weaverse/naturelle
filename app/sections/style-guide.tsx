@@ -1,4 +1,4 @@
-import { createSchema, useTranslation } from "@weaverse/hydrogen";
+import { createSchema, useTranslation } from "@weaverse/hydrogen/react-router";
 import type { RefObject } from "react";
 import { Button } from "~/components/button";
 import { Input } from "~/components/input";

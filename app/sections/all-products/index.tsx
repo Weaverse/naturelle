@@ -1,10 +1,10 @@
-import { Pagination } from "@shopify/hydrogen";
-import { createSchema, useTranslation } from "@weaverse/hydrogen";
+import { createSchema, useTranslation } from "@weaverse/hydrogen/react-router";
 import { Children } from "react";
 import { useLoaderData } from "react-router";
 import type { AllProductsQuery } from "storefront-api.generated";
 import { Button } from "~/components/button";
 import { Grid } from "~/components/grid";
+import { Pagination } from "~/components/pagination";
 import { ProductCard } from "~/components/product/product-card";
 import { layoutInputs, Section, type SectionProps } from "~/components/section";
 import { cn } from "~/utils/cn";
@@ -70,9 +70,7 @@ export const schema = createSchema({
   type: "all-products",
   title: "All products",
   limit: 1,
-  enabledOn: {
-    pages: ["ALL_PRODUCTS"],
-  },
+  enabled: ({ page }) => page.type === "ALL_PRODUCTS",
   settings: [
     {
       group: "All products",

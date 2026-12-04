@@ -1,5 +1,5 @@
 import { MagnifyingGlassPlus } from "@phosphor-icons/react";
-import { useTranslation } from "@weaverse/hydrogen";
+import { useTranslation } from "@weaverse/hydrogen/react-router";
 import clsx from "clsx";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { MediaFragment } from "storefront-api.generated";

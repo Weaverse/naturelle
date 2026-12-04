@@ -9,10 +9,12 @@ import {
   KLAVIYO_VARIANT_NOT_FOUND_ERROR,
   readKlaviyoErrorPayload,
 } from "~/utils/klaviyo.server";
+import { ensureSupportedLocale } from "~/utils/locale";
 import { isSameOriginPost } from "~/utils/request-security.server";
 import { shopifyNumericId } from "~/utils/shopify-id";
 
 export async function action({ request, context }: ActionFunctionArgs) {
+  ensureSupportedLocale(request, context);
   if (request.method.toUpperCase() !== "POST") {
     return data(
       { ok: false, error: KLAVIYO_GENERIC_ERROR },

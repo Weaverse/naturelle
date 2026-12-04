@@ -1,5 +1,21 @@
 # Changelog
 
+## 2026.12.1
+
+- [breaking] Upgrade the storefront runtime from Hydrogen `2026.4` to
+  Hydrogen `2026.10` and from `@weaverse/hydrogen` v5 to v6. Custom server,
+  cart, analytics, account, or Weaverse integrations should be reviewed against
+  the new request lifecycle and package APIs.
+- [feature] Add the Hydrogen `2026.10` Shopify request handlers, cart store,
+  Customer Account session flow, Shopify analytics scripts, and Oxygen Worker
+  runtime while preserving Markets-aware localized routes.
+- [fix] Keep storefront data, search, collections, cart, redirects, SEO, CSP,
+  Weaverse Studio preview, and response headers working with React Router
+  `7.18`, React `19.2`, and the new Oxygen build output.
+- [fix] Update MiniOxygen SSR dependency optimization and locale redirects so
+  development and production previews render dynamic storefront data without
+  immutable-header or CommonJS runtime errors.
+
 ## 2026.11.30
 
 This catch-up release includes all Naturelle changes since `v3.0.0` and moves

@@ -1,7 +1,9 @@
-import { useTranslation } from "@weaverse/hydrogen";
+import { useTranslation } from "@weaverse/hydrogen/react-router";
 import { Suspense } from "react";
 import { Await } from "react-router";
 import { useRootLoaderData } from "~/root";
+import { DEFAULT_LOCALE } from "~/utils/const";
+import { prefixPathWithLocale, routeLanguageCode } from "~/utils/locale";
 import { IconAccount, IconLogin } from "../icon";
 import { Link } from "../link";
 
@@ -15,6 +17,13 @@ export function AccountLink({
   const { t } = useTranslation();
   const rootData = useRootLoaderData();
   const isLoggedIn = rootData?.isLoggedIn;
+  const locale = rootData?.selectedLocale ?? DEFAULT_LOCALE;
+  const accountPath = prefixPathWithLocale("/account", locale);
+  const loginSearch = new URLSearchParams({
+    return_to: accountPath,
+    locale: routeLanguageCode(locale.language),
+  });
+  const loginPath = `/account/login?${loginSearch}`;
   const fallback =
     variant === "label" ? t("account.signInRegister") : t("account.signIn");
 
@@ -23,14 +32,14 @@ export function AccountLink({
       <Await resolve={isLoggedIn} errorElement={fallback}>
         {(loggedIn) => {
           if (variant === "label") {
-            return (
-              <Link
-                prefetch="intent"
-                to={loggedIn ? "/account" : "/account/login"}
-                className={className}
-              >
-                {loggedIn ? t("account.title") : t("account.signInRegister")}
+            return loggedIn ? (
+              <Link prefetch="intent" to="/account" className={className}>
+                {t("account.title")}
               </Link>
+            ) : (
+              <a href={loginPath} className={className}>
+                {t("account.signInRegister")}
+              </a>
             );
           }
 
@@ -39,9 +48,9 @@ export function AccountLink({
               <IconAccount />
             </Link>
           ) : (
-            <Link to="/account/login" className={className}>
+            <a href={loginPath} className={className}>
               <IconLogin className="h-6 w-6" />
-            </Link>
+            </a>
           );
         }}
       </Await>

@@ -1,9 +1,9 @@
 import {
   createSchema,
-  type HydrogenComponentProps,
+  type WeaverseComponentProps,
   IMAGES_PLACEHOLDERS,
   type WeaverseImage,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import type { CSSProperties, RefObject } from "react";
 import { Button } from "~/components/button";
 import { Image } from "~/components/image";
@@ -23,7 +23,7 @@ interface HeroStoryData {
   accentColor: string;
 }
 
-type HeroStoryProps = HydrogenComponentProps & HeroStoryData;
+type HeroStoryProps = WeaverseComponentProps & HeroStoryData;
 
 export default function HeroStory({
   ref,

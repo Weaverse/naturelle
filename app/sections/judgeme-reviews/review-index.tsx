@@ -1,4 +1,4 @@
-import { createSchema } from "@weaverse/hydrogen";
+import { createSchema } from "@weaverse/hydrogen/react-router";
 import type { RefObject } from "react";
 import { useLoaderData } from "react-router";
 import type { ProductLoaderType } from "~/routes/($locale).products.$handle";

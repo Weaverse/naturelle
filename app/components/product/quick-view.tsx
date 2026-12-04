@@ -1,5 +1,9 @@
-import { Money, RichText, ShopPayButton } from "@shopify/hydrogen";
-import { useThemeSettings, useTranslation } from "@weaverse/hydrogen";
+import { Money } from "~/components/money";
+import { RichText } from "~/components/rich-text";
+import {
+  useThemeSettings,
+  useTranslation,
+} from "@weaverse/hydrogen/react-router";
 import { useEffect, useState } from "react";
 import { useFetcher } from "react-router";
 import { Button } from "~/components/button";
@@ -9,6 +13,7 @@ import { Modal } from "~/components/modal";
 import { AddToCartButton } from "~/components/product/add-to-cart-button";
 import { BackInStockForm } from "~/components/product/back-in-stock-form";
 import { LowStockIndicator } from "~/components/product/low-stock-indicator";
+import { ProductShopPayButton } from "~/components/product/product-shop-pay-button";
 import { SellingPlanPrice } from "~/components/product/selling-plan-price";
 import { SellingPlanSelector } from "~/components/product/selling-plan-selector";
 import {
@@ -217,13 +222,11 @@ export function QuickView({
               </div>
 
               {selectedVariant.availableForSale && !selectedSellingPlanId && (
-                <ShopPayButton
+                <ProductShopPayButton
                   key={selectedVariant.id}
+                  disabled={isLoading}
                   width="100%"
-                  variantIdsAndQuantities={[
-                    { id: selectedVariant.id, quantity },
-                  ]}
-                  storeDomain={storeDomain}
+                  variants={[{ id: selectedVariant.id, quantity }]}
                 />
               )}
             </div>

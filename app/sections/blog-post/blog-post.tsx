@@ -1,6 +1,6 @@
-import { Image } from "@shopify/hydrogen";
-import type { Article } from "@shopify/hydrogen/storefront-api-types";
-import { createSchema, useTranslation } from "@weaverse/hydrogen";
+import { ShopifyImage as Image } from "~/components/shopify-image";
+import type { ArticleDetailsQuery } from "storefront-api.generated";
+import { createSchema, useTranslation } from "@weaverse/hydrogen/react-router";
 import type { RefObject } from "react";
 import { useLoaderData } from "react-router";
 import { IconArrowLeft, IconArrowRight } from "~/components/icon";
@@ -26,12 +26,16 @@ let BlogPost = ({
     previousArticle,
     nextArticle,
   } = useLoaderData<{
-    article: Article;
+    article: NonNullable<ArticleDetailsQuery["blog"]["articleByHandle"]>;
     articleUrl: string;
     blog: { handle: string };
     formattedDate: string;
-    previousArticle: Article | null;
-    nextArticle: Article | null;
+    previousArticle: NonNullable<
+      ArticleDetailsQuery["blog"]["articles"]["nodes"][number]
+    > | null;
+    nextArticle: NonNullable<
+      ArticleDetailsQuery["blog"]["articles"]["nodes"][number]
+    > | null;
   }>();
   let { title, image, contentHtml, author, tags } = article;
 
@@ -143,9 +147,7 @@ export const schema = createSchema({
   type: "blog-post",
   title: "Blog post",
   limit: 1,
-  enabledOn: {
-    pages: ["ARTICLE"],
-  },
+  enabled: ({ page }) => page.type === "ARTICLE",
   settings: [
     {
       group: "Blog post",

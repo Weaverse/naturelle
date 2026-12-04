@@ -1,9 +1,9 @@
 import {
   createSchema,
-  type HydrogenComponentProps,
+  type WeaverseComponentProps,
   IMAGES_PLACEHOLDERS,
   useTranslation,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import type { VariantProps } from "class-variance-authority";
 import { cva } from "class-variance-authority";
 import type { RefObject } from "react";
@@ -40,7 +40,7 @@ export interface SlideshowProps
     VariantProps<typeof variants>,
     SlideshowArrowsProps,
     Omit<SlideshowDotsProps, "dotsPosition">,
-    HydrogenComponentProps {
+    WeaverseComponentProps {
   showArrows: boolean;
   showDots: boolean;
   dotsPosition: "top" | "bottom" | "left" | "right";

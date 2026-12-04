@@ -1,3 +1,4 @@
+import { gql } from "@shopify/hydrogen";
 import {
   ARTICLE_FRAGMENT,
   COLLECTION_FRAGMENT,
@@ -7,9 +8,10 @@ import {
   PRODUCT_OPTION_FRAGMENT,
   PRODUCT_VARIANT_FRAGMENT,
   SELLING_PLAN_GROUP_FRAGMENT,
-} from "~/graphql/fragments";
+} from "./fragments";
 
-export const BLOG_QUERY = `#graphql
+export const BLOG_QUERY = gql(
+  `
 query BlogSingle(
     $language: LanguageCode
     $blogHandle: String!
@@ -22,10 +24,12 @@ query BlogSingle(
       }
     }
   }
-  ${ARTICLE_FRAGMENT}
-` as const;
+`,
+  [ARTICLE_FRAGMENT],
+);
 
-export const FEATURED_PRODUCTS_QUERY = `#graphql
+export const FEATURED_PRODUCTS_QUERY = gql(
+  `
   query Collection(
     $country: CountryCode
     $language: LanguageCode
@@ -44,10 +48,12 @@ export const FEATURED_PRODUCTS_QUERY = `#graphql
       }
     }
   }
-  ${PRODUCT_CARD_FRAGMENT}
-`;
+`,
+  [PRODUCT_CARD_FRAGMENT],
+);
 
-export const ALL_PRODUCTS_QUERY = `#graphql
+export const ALL_PRODUCTS_QUERY = gql(
+  `
   query AllProducts(
     $country: CountryCode
     $language: LanguageCode
@@ -68,10 +74,12 @@ export const ALL_PRODUCTS_QUERY = `#graphql
       }
     }
   }
-  ${PRODUCT_CARD_FRAGMENT}
-` as const;
+`,
+  [PRODUCT_CARD_FRAGMENT],
+);
 
-export const PRODUCT_QUERY = `#graphql
+export const PRODUCT_QUERY = gql(
+  `
   query Product(
     $country: CountryCode
     $language: LanguageCode
@@ -184,12 +192,12 @@ export const PRODUCT_QUERY = `#graphql
       }
     }
   }
-  ${MEDIA_FRAGMENT}
-  ${PRODUCT_OPTION_FRAGMENT}
-  ${SELLING_PLAN_GROUP_FRAGMENT}
-` as const;
+`,
+  [MEDIA_FRAGMENT, PRODUCT_OPTION_FRAGMENT, SELLING_PLAN_GROUP_FRAGMENT],
+);
 
-export const RECOMMENDED_PRODUCTS_QUERY = `#graphql
+export const RECOMMENDED_PRODUCTS_QUERY = gql(
+  `
   query productRecommendations(
     $productId: ID!
     $count: Int
@@ -205,10 +213,12 @@ export const RECOMMENDED_PRODUCTS_QUERY = `#graphql
       }
     }
   }
-  ${PRODUCT_CARD_FRAGMENT}
-` as const;
+`,
+  [PRODUCT_CARD_FRAGMENT],
+);
 
-export const VARIANTS_QUERY = `#graphql
+export const VARIANTS_QUERY = gql(
+  `
   query variants(
     $country: CountryCode
     $language: LanguageCode
@@ -222,10 +232,12 @@ export const VARIANTS_QUERY = `#graphql
       }
     }
   }
-  ${PRODUCT_VARIANT_FRAGMENT}
-` as const;
+`,
+  [PRODUCT_VARIANT_FRAGMENT],
+);
 
-export const COLLECTION_QUERY = `#graphql
+export const COLLECTION_QUERY = gql(
+  `
   query CollectionDetails(
     $handle: String!
     $country: CountryCode
@@ -309,11 +321,12 @@ export const COLLECTION_QUERY = `#graphql
       }
     }
   }
-  ${PRODUCT_CARD_FRAGMENT}
-  ${COLLECTION_FRAGMENT}
-` as const;
+`,
+  [PRODUCT_CARD_FRAGMENT, COLLECTION_FRAGMENT],
+);
 
-export const COLLECTIONS_QUERY = `#graphql
+export const COLLECTIONS_QUERY = gql(
+  `
   query StoreCollections(
     $country: CountryCode
     $endCursor: String
@@ -339,10 +352,12 @@ export const COLLECTIONS_QUERY = `#graphql
       }
     }
   }
-  ${COLLECTION_FRAGMENT}
-` as const;
+`,
+  [COLLECTION_FRAGMENT],
+);
 
-export const BLOGS_PAGE_QUERY = `#graphql
+export const BLOGS_PAGE_QUERY = gql(
+  `
   query Blog(
     $language: LanguageCode
     $blogHandle: String!
@@ -365,10 +380,12 @@ export const BLOGS_PAGE_QUERY = `#graphql
       }
     }
   }
-  ${ARTICLE_FRAGMENT}
-`;
+`,
+  [ARTICLE_FRAGMENT],
+);
 
-export const ARTICLE_QUERY = `#graphql
+export const ARTICLE_QUERY = gql(
+  `
   query ArticleDetails(
     $language: LanguageCode
     $blogHandle: String!
@@ -386,10 +403,12 @@ export const ARTICLE_QUERY = `#graphql
       }
     }
   }
-  ${ARTICLE_FRAGMENT}
-`;
+`,
+  [ARTICLE_FRAGMENT],
+);
 
-export const SEARCH_QUERY = `#graphql
+export const SEARCH_QUERY = gql(
+  `
   query PaginatedSearch(
     $country: CountryCode
     $endCursor: String
@@ -476,10 +495,12 @@ export const SEARCH_QUERY = `#graphql
     }
   }
 
-  ${PRODUCT_CARD_FRAGMENT}
-` as const;
+`,
+  [PRODUCT_CARD_FRAGMENT],
+);
 
-export const FEATURED_ITEMS_QUERY = `#graphql
+export const FEATURED_ITEMS_QUERY = gql(
+  `
   query FeaturedItems(
     $country: CountryCode
     $language: LanguageCode
@@ -497,6 +518,6 @@ export const FEATURED_ITEMS_QUERY = `#graphql
     }
   }
 
-  ${PRODUCT_CARD_FRAGMENT}
-  ${FEATURED_COLLECTION_FRAGMENT}
-` as const;
+`,
+  [PRODUCT_CARD_FRAGMENT, FEATURED_COLLECTION_FRAGMENT],
+);

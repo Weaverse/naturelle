@@ -1,4 +1,4 @@
-import { Money } from "@shopify/hydrogen";
+import { Money } from "~/components/money";
 import type { MoneyV2 } from "@shopify/hydrogen/storefront-api-types";
 import type { SellingPlan } from "~/utils/selling-plan";
 import { calculateSellingPlanPrice } from "~/utils/selling-plan";

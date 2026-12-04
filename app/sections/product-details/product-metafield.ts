@@ -1,5 +1,7 @@
-import type { ComponentLoaderArgs } from "@weaverse/hydrogen";
-import type { ProductDetailMetafieldQuery } from "storefront-api.generated";
+import { gql } from "@shopify/hydrogen";
+import type { WeaverseComponentLoaderArgs } from "@weaverse/hydrogen/react-router";
+import { CACHE_DEFAULT } from "~/utils/cache";
+import { unwrapStorefront } from "~/utils/storefront";
 
 export interface ProductDetailEntry {
   fields: Record<string, string>;
@@ -28,7 +30,7 @@ interface ProductMetafieldData {
 }
 
 type ProductDetailStorefront =
-  ComponentLoaderArgs<ProductMetafieldData>["weaverse"]["storefront"];
+  WeaverseComponentLoaderArgs<ProductMetafieldData>["weaverse"]["storefront"];
 
 interface MetaobjectReference {
   fields: {
@@ -39,7 +41,7 @@ interface MetaobjectReference {
   id: string;
 }
 
-const PRODUCT_DETAIL_METAFIELD_QUERY = `#graphql
+const PRODUCT_DETAIL_METAFIELD_QUERY = gql(`
   query ProductDetailMetafield(
     $country: CountryCode
     $language: LanguageCode
@@ -76,7 +78,7 @@ const PRODUCT_DETAIL_METAFIELD_QUERY = `#graphql
       }
     }
   }
-` as const;
+`);
 
 function getProductHandle(request: Request) {
   const pathname = new URL(request.url).pathname.replace(/\.data$/, "");
@@ -125,6 +127,12 @@ function normalizeEntry(entry: MetaobjectReference): ProductDetailEntry {
       entry.fields.map((field) => [field.key, field.type]),
     ),
   };
+}
+
+function isMetaobjectReference(value: unknown): value is MetaobjectReference {
+  return Boolean(
+    value && typeof value === "object" && "id" in value && "fields" in value,
+  );
 }
 
 function normalizeMetafieldValue(
@@ -198,7 +206,7 @@ export function getProductDetailField(entry: ProductDetailEntry, key: string) {
 export async function loadProductDetailMetafield({
   data,
   weaverse,
-}: ComponentLoaderArgs<ProductMetafieldData>): Promise<ProductDetailMetafieldLoaderData> {
+}: WeaverseComponentLoaderArgs<ProductMetafieldData>): Promise<ProductDetailMetafieldLoaderData> {
   return queryProductDetailMetafield({
     storefront: weaverse.storefront,
     handle: getProductHandle(weaverse.request),
@@ -240,16 +248,14 @@ export async function queryProductDetailMetafield({
   }
 
   try {
-    const result = await storefront.query<ProductDetailMetafieldQuery>(
-      PRODUCT_DETAIL_METAFIELD_QUERY,
-      {
+    const result = unwrapStorefront(
+      await storefront.graphql(PRODUCT_DETAIL_METAFIELD_QUERY, {
         variables: {
           ...identifier,
           handle,
-          country: storefront.i18n.country,
-          language: storefront.i18n.language,
         },
-      },
+        cache: CACHE_DEFAULT,
+      }),
     );
     const metafield = result.product?.metafield;
     if (!metafield) {
@@ -259,10 +265,15 @@ export async function queryProductDetailMetafield({
         status: "not-found",
       } satisfies ProductDetailMetafieldLoaderData;
     }
-    const references = metafield.references?.nodes ?? [];
-    const entries = references.length
+    const references: MetaobjectReference[] = [];
+    for (const reference of metafield.references?.nodes ?? []) {
+      if (isMetaobjectReference(reference)) {
+        references.push(reference);
+      }
+    }
+    const entries: MetaobjectReference[] = references.length
       ? references
-      : metafield.reference
+      : isMetaobjectReference(metafield.reference)
         ? [metafield.reference]
         : [];
 

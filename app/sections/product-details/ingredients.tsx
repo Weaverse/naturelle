@@ -1,4 +1,7 @@
-import { createSchema, type HydrogenComponentProps } from "@weaverse/hydrogen";
+import {
+  createSchema,
+  type WeaverseComponentProps,
+} from "@weaverse/hydrogen/react-router";
 import { Clock, Droplet, type LucideIcon, Sparkles } from "lucide-react";
 import type { Ref } from "react";
 import { cn } from "~/utils/cn";
@@ -18,7 +21,7 @@ interface IngredientsData {
 type IngredientsLoaderData = Awaited<
   ReturnType<typeof loadProductDetailMetafield>
 >;
-type IngredientsProps = HydrogenComponentProps<IngredientsLoaderData> &
+type IngredientsProps = WeaverseComponentProps<IngredientsLoaderData> &
   IngredientsData;
 
 export default function KeyIngredients({

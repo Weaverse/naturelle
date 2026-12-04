@@ -1,9 +1,9 @@
-import type { HydrogenComponentProps } from "@weaverse/hydrogen";
-import { createSchema } from "@weaverse/hydrogen";
+import type { WeaverseComponentProps } from "@weaverse/hydrogen/react-router";
+import { createSchema } from "@weaverse/hydrogen/react-router";
 import clsx from "clsx";
 import React, { type CSSProperties } from "react";
 
-interface ContentProps extends HydrogenComponentProps {
+interface ContentProps extends WeaverseComponentProps {
   itemPerRow: number;
   gap: number;
 }

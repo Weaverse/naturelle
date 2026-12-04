@@ -1,4 +1,4 @@
-import { createSchema } from "@weaverse/hydrogen";
+import { createSchema } from "@weaverse/hydrogen/react-router";
 import type { RefObject } from "react";
 import { layoutInputs, Section, type SectionProps } from "~/components/section";
 import { useWeaverseStudioCheck } from "~/hooks/use-weaverse-studio-check";
@@ -39,9 +39,7 @@ export const schema = createSchema({
   type: "judgeme-reviews",
   title: "Judgeme Reviews",
   limit: 1,
-  enabledOn: {
-    pages: ["PRODUCT"],
-  },
+  enabled: ({ page }) => page.type === "PRODUCT",
   settings: [
     {
       group: "Layout",

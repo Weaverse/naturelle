@@ -1,5 +1,5 @@
 import { Disclosure } from "@headlessui/react";
-import { useTranslation } from "@weaverse/hydrogen";
+import { useTranslation } from "@weaverse/hydrogen/react-router";
 import { IconPlusLinkFooter } from "~/components/icon";
 import { Link } from "~/components/link";
 import { Text } from "~/components/text";

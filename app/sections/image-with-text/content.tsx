@@ -1,5 +1,5 @@
-import type { HydrogenComponentProps } from "@weaverse/hydrogen";
-import { createSchema } from "@weaverse/hydrogen";
+import type { WeaverseComponentProps } from "@weaverse/hydrogen/react-router";
+import { createSchema } from "@weaverse/hydrogen/react-router";
 import type { VariantProps } from "class-variance-authority";
 import { cva } from "class-variance-authority";
 import type { RefObject } from "react";
@@ -30,7 +30,7 @@ let variants = cva(
 );
 
 interface ImageWithTextContentProps
-  extends VariantProps<typeof variants>, HydrogenComponentProps {}
+  extends VariantProps<typeof variants>, WeaverseComponentProps {}
 
 let ImageWithTextContent = ({
   ref,

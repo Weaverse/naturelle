@@ -1,16 +1,14 @@
-import {
-  getPaginationVariables,
-  getSeoMeta,
-  type SeoConfig,
-} from "@shopify/hydrogen";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data as response } from "react-router";
 import invariant from "tiny-invariant";
 import { seoPayload } from "~/.server/seo";
 import { ALL_PRODUCTS_QUERY } from "~/graphql/queries";
-import { routeHeaders } from "~/utils/cache";
+import { CACHE_DEFAULT, routeHeaders } from "~/utils/cache";
 import { PAGINATION_SIZE } from "~/utils/const";
+import { getPaginationVariables } from "~/utils/pagination";
 import { skipRevalidationForCartActions } from "~/utils/revalidation";
+import { getSeoMeta, type SeoConfig } from "~/utils/seo-meta";
+import { unwrapStorefront } from "~/utils/storefront";
 import { WeaverseContent } from "~/weaverse";
 
 export const headers = routeHeaders;
@@ -24,13 +22,12 @@ export async function loader({
     pageBy: PAGINATION_SIZE,
   });
 
-  const data = await storefront.query(ALL_PRODUCTS_QUERY, {
-    variables: {
-      ...variables,
-      country: storefront.i18n.country,
-      language: storefront.i18n.language,
-    },
-  });
+  const data = unwrapStorefront(
+    await storefront.graphql(ALL_PRODUCTS_QUERY, {
+      variables,
+      cache: CACHE_DEFAULT,
+    }),
+  );
 
   invariant(data, "No data returned from Shopify API");
 
@@ -62,8 +59,8 @@ export async function loader({
   });
 }
 
-export const meta: MetaFunction<typeof loader> = ({ data }) => {
-  return getSeoMeta(data?.seo as SeoConfig);
+export const meta: MetaFunction<typeof loader> = ({ loaderData }) => {
+  return getSeoMeta(loaderData?.seo as SeoConfig);
 };
 export default function AllProducts() {
   return <WeaverseContent />;

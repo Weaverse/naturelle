@@ -1,4 +1,4 @@
-import { Money } from "@shopify/hydrogen";
+import { Money } from "~/components/money";
 import type {
   MediaImage,
   MoneyV2,
@@ -7,7 +7,7 @@ import {
   IMAGES_PLACEHOLDERS,
   useThemeSettings,
   useTranslation,
-} from "@weaverse/hydrogen";
+} from "@weaverse/hydrogen/react-router";
 import clsx from "clsx";
 import type {
   ProductCardFragment,

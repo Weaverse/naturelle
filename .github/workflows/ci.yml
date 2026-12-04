@@ -37,9 +37,6 @@ jobs:
       - name: Static checks
         run: npm run check
 
-      - name: Generate GraphQL types
-        run: npm run codegen
-
       - name: Typecheck
         run: npm run typecheck
 
