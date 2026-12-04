@@ -53,37 +53,34 @@ function shopSitemap({
   data: SitemapsQuery;
   baseUrl: string;
 }) {
-  const productsData = flattenConnection(data.products)
-    .filter((product) => product.onlineStoreUrl)
-    .map((product) => {
-      const url = `${baseUrl}/products/${xmlEncode(product.handle)}`;
+  const productsData = flattenConnection(data.products).map((product) => {
+    const url = `${baseUrl}/products/${xmlEncode(product.handle)}`;
 
-      const finalObject: ProductEntry = {
-        url,
-        lastMod: product.updatedAt,
-        changeFreq: "daily",
+    const finalObject: ProductEntry = {
+      url,
+      lastMod: product.updatedAt,
+      changeFreq: "daily",
+    };
+
+    if (product.featuredImage?.url) {
+      finalObject.image = {
+        url: xmlEncode(product.featuredImage.url),
       };
 
-      if (product.featuredImage?.url) {
-        finalObject.image = {
-          url: xmlEncode(product.featuredImage.url),
-        };
-
-        if (product.title) {
-          finalObject.image.title = xmlEncode(product.title);
-        }
-
-        if (product.featuredImage.altText) {
-          finalObject.image.caption = xmlEncode(product.featuredImage.altText);
-        }
+      if (product.title) {
+        finalObject.image.title = xmlEncode(product.title);
       }
 
-      return finalObject;
-    });
+      if (product.featuredImage.altText) {
+        finalObject.image.caption = xmlEncode(product.featuredImage.altText);
+      }
+    }
 
-  const collectionsData = flattenConnection(data.collections)
-    .filter((collection) => collection.onlineStoreUrl)
-    .map((collection) => {
+    return finalObject;
+  });
+
+  const collectionsData = flattenConnection(data.collections).map(
+    (collection) => {
       const url = `${baseUrl}/collections/${collection.handle}`;
 
       return {
@@ -91,7 +88,8 @@ function shopSitemap({
         lastMod: collection.updatedAt,
         changeFreq: "daily",
       };
-    });
+    },
+  );
 
   const pagesData = flattenConnection(data.pages)
     .filter((page) => page.onlineStoreUrl)
@@ -156,12 +154,10 @@ const SITEMAP_QUERY = gql(`
   @inContext(language: $language) {
     products(
       first: $urlLimits
-      query: "published_status:'online_store:visible'"
     ) {
       nodes {
         updatedAt
         handle
-        onlineStoreUrl
         title
         featuredImage {
           url
@@ -171,12 +167,10 @@ const SITEMAP_QUERY = gql(`
     }
     collections(
       first: $urlLimits
-      query: "published_status:'online_store:visible'"
     ) {
       nodes {
         updatedAt
         handle
-        onlineStoreUrl
       }
     }
     pages(first: $urlLimits, query: "published_status:'published'") {
