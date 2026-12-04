@@ -8,6 +8,7 @@ import {
   getCustomerAccountHandlers,
 } from "~/.server/customer-account";
 import { applyResponseRequestContextHeaders } from "~/.server/request-context";
+import { handleUcpProfileRequest } from "~/.server/ucp-profile";
 import {
   getCanonicalLocaleRedirect,
   isReactRouterDataPath,
@@ -50,6 +51,14 @@ export default {
           new Response(null, { status: 404 }),
           appContext,
         );
+      }
+
+      const ucpProfile = await handleUcpProfileRequest(
+        request,
+        storefront.storeUrl,
+      );
+      if (ucpProfile) {
+        return finalizeResponse(ucpProfile, appContext);
       }
 
       const cartHandlers = getCartHandlers(env);
