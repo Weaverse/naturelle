@@ -78,11 +78,12 @@ function root({
   };
 }
 
-function home(): SeoConfig {
+function home({ url }: { url: Request["url"] }): SeoConfig {
   return {
     title: "Home",
     titleTemplate: "%s | Hydrogen Demo Store",
     description: "The best place to buy snowboarding products",
+    url,
     robots: {
       noIndex: false,
       noFollow: false,

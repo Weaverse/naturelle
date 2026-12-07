@@ -8,7 +8,7 @@ import { validateWeaverseData, WeaverseContent } from "~/weaverse";
 
 export const shouldRevalidate = skipRevalidationForCartActions;
 
-export async function loader({ context, params }: LoaderFunctionArgs) {
+export async function loader({ context, params, request }: LoaderFunctionArgs) {
   const storefront = context.storefront as Storefront;
   let { pathPrefix } = storefront.i18n;
   let locale = pathPrefix.slice(1);
@@ -20,7 +20,7 @@ export async function loader({ context, params }: LoaderFunctionArgs) {
   }
   let weaverseData = await context.weaverse.loadPage({ type });
   validateWeaverseData(weaverseData);
-  let seo = seoPayload.home();
+  let seo = seoPayload.home({ url: request.url });
 
   return {
     weaverseData,

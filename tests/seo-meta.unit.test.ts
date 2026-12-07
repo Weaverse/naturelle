@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import type { MetaDescriptor } from "react-router";
+import { createMemoryRouter, type MetaDescriptor } from "react-router";
+import { skipRevalidationForCartActions } from "../app/utils/revalidation.ts";
 import {
   getRouteSeoMeta,
   getSeoMeta,
@@ -32,6 +33,21 @@ function values(tags: MetaDescriptor[], key: string) {
       return ["content" in tag ? tag.content : undefined];
     }
     return [];
+  });
+}
+
+function waitForIdle(router: ReturnType<typeof createMemoryRouter>) {
+  return new Promise<void>((resolve) => {
+    if (router.state.initialized && router.state.navigation.state === "idle") {
+      resolve();
+      return;
+    }
+    const unsubscribe = router.subscribe((state) => {
+      if (state.initialized && state.navigation.state === "idle") {
+        unsubscribe();
+        resolve();
+      }
+    });
   });
 }
 
@@ -158,6 +174,77 @@ test("an image-free product keeps the shop social image fallback", () => {
   assert.deepEqual(values(tags, "twitter:image"), [
     "https://cdn.example/brand-cover.jpg",
   ]);
+});
+
+test("product-to-home navigation uses the current homepage URL", async () => {
+  let rootLoads = 0;
+  const router = createMemoryRouter(
+    [
+      {
+        id: "root",
+        path: "/:locale",
+        loader: ({ request }) => {
+          rootLoads += 1;
+          return { seo: { ...rootSeo, url: request.url } };
+        },
+        shouldRevalidate: skipRevalidationForCartActions,
+        children: [
+          {
+            id: "home",
+            index: true,
+            loader: ({ request }) => ({
+              seo: { title: "Home", url: request.url },
+            }),
+          },
+          {
+            id: "product",
+            path: "products/:handle",
+            loader: ({ request }) => ({
+              seo: { title: "Cleanser", type: "product", url: request.url },
+            }),
+          },
+        ],
+      },
+    ],
+    { initialEntries: ["/en-us/products/cleanser"] },
+  );
+
+  try {
+    await waitForIdle(router);
+    await router.navigate("/en-us");
+    await waitForIdle(router);
+
+    const matches = router.state.matches.map((match) => ({
+      id: match.route.id,
+      data: router.state.loaderData[match.route.id],
+    }));
+    const tags = getRouteSeoMeta(
+      matches,
+      router.state.loaderData.home.seo as SeoConfig,
+    );
+    const canonical = tags.find(
+      (tag) => "rel" in tag && tag.rel === "canonical",
+    );
+
+    assert.equal(rootLoads, 1);
+    assert.equal(router.state.location.pathname, "/en-us");
+    assert.equal(
+      canonical && "href" in canonical ? canonical.href : undefined,
+      "http://localhost/en-us",
+    );
+    assert.deepEqual(values(tags, "og:url"), ["http://localhost/en-us"]);
+  } finally {
+    router.dispose();
+  }
+
+  const homepageSource = readFileSync(
+    new URL("../app/routes/($locale)._index.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(
+    homepageSource,
+    /seoPayload\.home\(\{\s*url:\s*request\.url\s*\}\)/,
+  );
 });
 
 test("every public page meta function merges the root social metadata", () => {
