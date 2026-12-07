@@ -11,6 +11,7 @@ import {
   getLocaleSegment,
   includeDefaultLocale,
   intlLocale,
+  isLocaleAgnosticPath,
   isReactRouterDataPath,
   isSupportedLocalePath,
   localeCode,
@@ -92,6 +93,12 @@ test("recognizes React Router data request paths", () => {
   assert.equal(isReactRouterDataPath("/en-xx/PRODUCTS.DATA"), true);
   assert.equal(isReactRouterDataPath("/en-xx/products"), false);
   assert.equal(isReactRouterDataPath("/products.data/extra"), false);
+});
+
+test("keeps agent manifests outside locale redirects", () => {
+  assert.equal(isLocaleAgnosticPath("/agents.md"), true);
+  assert.equal(isLocaleAgnosticPath("/llms.txt"), true);
+  assert.equal(isLocaleAgnosticPath("/llms-full.txt"), true);
 });
 
 test("guards resource routes against unsupported locale prefixes", () => {
