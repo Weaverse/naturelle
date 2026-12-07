@@ -9,21 +9,48 @@ import type {
   ShopPolicy,
 } from "@shopify/hydrogen/storefront-api-types";
 import type { BreadcrumbList, CollectionPage, Offer } from "schema-dts";
-import type { ShopFragment } from "storefront-api.generated";
 import type { SeoConfig } from "~/utils/seo-meta";
+
+type BrandImage = {
+  image?: {
+    url: string;
+    width?: number | null;
+    height?: number | null;
+    altText?: string | null;
+  } | null;
+} | null;
+
+type RootShop = {
+  name: string;
+  description?: string | null;
+  brand?: {
+    logo?: BrandImage;
+    coverImage?: BrandImage;
+  } | null;
+};
 
 function root({
   shop,
   url,
 }: {
-  shop: ShopFragment;
+  shop: RootShop;
   url: Request["url"];
 }): SeoConfig {
+  const shareImage = shop.brand?.coverImage?.image ?? shop.brand?.logo?.image;
   return {
     title: shop?.name,
     titleTemplate: "%s | Hydrogen Demo Store",
     description: truncate(shop?.description ?? ""),
     handle: "@shopify",
+    type: "website",
+    siteName: shop?.name,
+    media: shareImage && {
+      type: "image",
+      url: shareImage.url,
+      width: shareImage.width,
+      height: shareImage.height,
+      altText: shareImage.altText || shop.name,
+    },
     url,
     robots: {
       noIndex: false,
@@ -76,6 +103,7 @@ type ProductRequiredFields = Pick<
   Product,
   "title" | "description" | "vendor" | "seo"
 > & {
+  featuredImage?: null | Partial<Image>;
   variants: {
     nodes: Pick<
       ProductVariant,
@@ -163,10 +191,19 @@ function product({
   const description = truncate(
     productData?.seo?.description ?? productData?.description ?? "",
   );
+  const image = productData.featuredImage ?? selectedVariant?.image;
   return {
     title: productData?.seo?.title ?? productData?.title,
     description,
-    media: selectedVariant?.image,
+    type: "product",
+    url,
+    media: image && {
+      type: "image",
+      url: image.url,
+      width: image.width,
+      height: image.height,
+      altText: image.altText || productData.title,
+    },
     jsonLd: productJsonLd({ product: productData, selectedVariant, url }),
   };
 }
@@ -247,12 +284,13 @@ function collection({
       collectionData?.seo?.description ?? collectionData?.description ?? "",
     ),
     titleTemplate: "%s | Collection",
+    url,
     media: {
       type: "image",
       url: collectionData?.image?.url,
       height: collectionData?.image?.height,
       width: collectionData?.image?.width,
-      altText: collectionData?.image?.altText,
+      altText: collectionData?.image?.altText || collectionData?.title,
     },
     jsonLd: collectionJsonLd({ collection: collectionData, url }),
   };
@@ -328,12 +366,13 @@ function article({
     description: truncate(articleData?.seo?.description ?? ""),
     titleTemplate: "%s | Journal",
     url,
+    type: "article",
     media: {
       type: "image",
       url: articleData?.image?.url,
       height: articleData?.image?.height,
       width: articleData?.image?.width,
-      altText: articleData?.image?.altText,
+      altText: articleData?.image?.altText || articleData?.title,
     },
     jsonLd: {
       "@context": "https://schema.org",

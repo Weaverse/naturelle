@@ -23,7 +23,7 @@ import type { Storefront } from "~/.server/storefront";
 import { CACHE_DEFAULT, routeHeaders } from "~/utils/cache";
 import { getJudgemeReviews } from "~/utils/judgeme";
 import { skipRevalidationForCartActions } from "~/utils/revalidation";
-import { getSeoMeta, type SeoConfig } from "~/utils/seo-meta";
+import { getRouteSeoMeta, type SeoConfig } from "~/utils/seo-meta";
 import { unwrapStorefront } from "~/utils/storefront";
 import { WeaverseContent } from "~/weaverse";
 import { ProductView } from "~/components/root/analytics-views";
@@ -129,8 +129,8 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
 
 export type ProductLoaderType = typeof loader;
 
-export const meta: MetaFunction<typeof loader> = ({ loaderData }) => {
-  return getSeoMeta(loaderData?.seo as SeoConfig);
+export const meta: MetaFunction<typeof loader> = ({ loaderData, matches }) => {
+  return getRouteSeoMeta(matches, loaderData?.seo as SeoConfig);
 };
 
 /**

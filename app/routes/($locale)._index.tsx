@@ -3,7 +3,7 @@ import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { seoPayload } from "~/.server/seo";
 import type { Storefront } from "~/.server/storefront";
 import { skipRevalidationForCartActions } from "~/utils/revalidation";
-import { getSeoMeta, type SeoConfig } from "~/utils/seo-meta";
+import { getRouteSeoMeta, type SeoConfig } from "~/utils/seo-meta";
 import { validateWeaverseData, WeaverseContent } from "~/weaverse";
 
 export const shouldRevalidate = skipRevalidationForCartActions;
@@ -28,8 +28,8 @@ export async function loader({ context, params }: LoaderFunctionArgs) {
   };
 }
 
-export const meta: MetaFunction<typeof loader> = ({ loaderData }) => {
-  return getSeoMeta(loaderData?.seo as SeoConfig);
+export const meta: MetaFunction<typeof loader> = ({ loaderData, matches }) => {
+  return getRouteSeoMeta(matches, loaderData?.seo as SeoConfig);
 };
 export default function Homepage() {
   return (
