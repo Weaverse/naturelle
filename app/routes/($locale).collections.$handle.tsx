@@ -16,7 +16,7 @@ import {
   getPriceRangeFilters,
 } from "~/utils/product-filters";
 import { skipRevalidationForCartActions } from "~/utils/revalidation";
-import { getSeoMeta, type SeoConfig } from "~/utils/seo-meta";
+import { getRouteSeoMeta, type SeoConfig } from "~/utils/seo-meta";
 import { unwrapStorefront } from "~/utils/storefront";
 import { WeaverseContent } from "~/weaverse";
 import { CollectionView } from "~/components/root/analytics-views";
@@ -91,8 +91,8 @@ export async function loader({ params, request, context }: LoaderFunctionArgs) {
   });
 }
 
-export const meta: MetaFunction<typeof loader> = ({ loaderData }) => {
-  return getSeoMeta(loaderData?.seo as SeoConfig);
+export const meta: MetaFunction<typeof loader> = ({ loaderData, matches }) => {
+  return getRouteSeoMeta(matches, loaderData?.seo as SeoConfig);
 };
 export default function Collection() {
   const { collection } = useLoaderData<typeof loader>();
