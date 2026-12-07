@@ -17,6 +17,8 @@ export interface SeoConfig {
   description?: Maybe<string>;
   url?: Maybe<string>;
   handle?: Maybe<string>;
+  type?: "website" | "product" | "article";
+  siteName?: Maybe<string>;
   media?: Maybe<string> | SeoMedia | (Maybe<string> | SeoMedia)[];
   jsonLd?: WithContext<Thing> | WithContext<Thing>[];
   alternates?:
@@ -40,6 +42,25 @@ function arrayOf<T>(value: T | T[]) {
   return Array.isArray(value) ? value : [value];
 }
 
+function mediaUrl(media: Maybe<string> | SeoMedia) {
+  return typeof media === "string" ? media : media?.url;
+}
+
+function absoluteUrl(url: Maybe<string>, base?: Maybe<string>) {
+  if (!url) {
+    return;
+  }
+  try {
+    const resolved = new URL(url, base ?? undefined);
+    if (resolved.protocol !== "http:" && resolved.protocol !== "https:") {
+      return;
+    }
+    return resolved.toString();
+  } catch {
+    return;
+  }
+}
+
 function mediaMimeType(url?: Maybe<string>) {
   const extension = url?.split(/[?#]/)[0].split(".").pop()?.toLowerCase();
   if (extension === "png") {
@@ -50,6 +71,12 @@ function mediaMimeType(url?: Maybe<string>) {
   }
   if (extension === "svg") {
     return "image/svg+xml";
+  }
+  if (extension === "webp") {
+    return "image/webp";
+  }
+  if (extension === "avif") {
+    return "image/avif";
   }
   if (extension === "mp3") {
     return "audio/mpeg";
@@ -67,12 +94,21 @@ export function getSeoMeta(
     if (!input) {
       continue;
     }
+    const current = { ...input };
+    if (
+      current.media == null ||
+      !arrayOf(current.media).some((media) =>
+        Boolean(absoluteUrl(mediaUrl(media), current.url ?? seo.url)),
+      )
+    ) {
+      delete current.media;
+    }
     const previousJsonLd = seo.jsonLd;
-    Object.assign(seo, input);
+    Object.assign(seo, current);
     seo.jsonLd =
-      previousJsonLd && input.jsonLd
-        ? [...arrayOf(previousJsonLd), ...arrayOf(input.jsonLd)]
-        : (input.jsonLd ?? previousJsonLd);
+      previousJsonLd && current.jsonLd
+        ? [...arrayOf(previousJsonLd), ...arrayOf(current.jsonLd)]
+        : (current.jsonLd ?? previousJsonLd);
   }
   const descriptors: MetaDescriptor[] = [];
   const title = seo.title
@@ -105,17 +141,36 @@ export function getSeoMeta(
       { name: "twitter:creator", content: seo.handle },
     );
   }
+  if (seo.type) {
+    descriptors.push({ property: "og:type", content: seo.type });
+  }
+  if (seo.siteName) {
+    descriptors.push({ property: "og:site_name", content: seo.siteName });
+  }
+  let twitterImage: string | undefined;
   if (seo.media) {
     for (const media of arrayOf(seo.media)) {
       if (typeof media === "string") {
-        descriptors.push({ property: "og:image", content: media });
+        const url = absoluteUrl(media, seo.url);
+        if (url) {
+          descriptors.push({ property: "og:image", content: url });
+          twitterImage ??= url;
+        }
       } else if (media?.url) {
         const type = media.type ?? "image";
+        const url = absoluteUrl(media.url, seo.url);
+        if (!url) {
+          continue;
+        }
         descriptors.push(
-          { property: `og:${type}:url`, content: media.url },
-          { property: `og:${type}:secure_url`, content: media.url },
-          { property: `og:${type}:type`, content: mediaMimeType(media.url) },
+          { property: `og:${type}`, content: url },
+          { property: `og:${type}:url`, content: url },
+          { property: `og:${type}:secure_url`, content: url },
+          { property: `og:${type}:type`, content: mediaMimeType(url) },
         );
+        if (type === "image") {
+          twitterImage ??= url;
+        }
         if (media.width) {
           descriptors.push({
             property: `og:${type}:width`,
@@ -136,6 +191,14 @@ export function getSeoMeta(
         }
       }
     }
+  }
+  if (twitterImage) {
+    descriptors.push(
+      { name: "twitter:card", content: "summary_large_image" },
+      { name: "twitter:image", content: twitterImage },
+    );
+  } else if (title) {
+    descriptors.push({ name: "twitter:card", content: "summary" });
   }
   for (const jsonLd of seo.jsonLd ? arrayOf(seo.jsonLd) : []) {
     descriptors.push({ "script:ld+json": jsonLd } as MetaDescriptor);
@@ -167,4 +230,30 @@ export function getSeoMeta(
     descriptors.push({ name: "robots", content: values.join(",") });
   }
   return descriptors;
+}
+
+type SeoMetaMatch = {
+  id: string;
+  data?: unknown;
+  loaderData?: unknown;
+};
+
+export function getRouteSeoMeta(
+  matches: readonly SeoMetaMatch[],
+  routeSeo?: SeoConfig | null,
+) {
+  const rootMatch = matches.find((match) => match.id === "root");
+  const rootData = (rootMatch?.loaderData ?? rootMatch?.data) as
+    | { seo?: SeoConfig }
+    | undefined;
+  const rootSeo = rootData?.seo;
+  const socialDefaults: SeoConfig | undefined = rootSeo
+    ? {
+        type: rootSeo.type,
+        siteName: rootSeo.siteName,
+        media: rootSeo.media,
+        url: rootSeo.url,
+      }
+    : undefined;
+  return getSeoMeta(socialDefaults, routeSeo);
 }

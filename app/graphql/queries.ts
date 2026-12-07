@@ -95,6 +95,13 @@ export const PRODUCT_QUERY = gql(
       vendor
       productType
       handle
+      featuredImage {
+        id
+        url
+        altText
+        width
+        height
+      }
       descriptionHtml
       description
       encodedVariantExistence

@@ -11,7 +11,7 @@ import { PAGINATION_SIZE } from "~/utils/const";
 import { intlLocale } from "~/utils/locale";
 import { skipRevalidationForCartActions } from "~/utils/revalidation";
 import { unwrapStorefront } from "~/utils/storefront";
-import { getSeoMeta, type SeoConfig } from "~/utils/seo-meta";
+import { getRouteSeoMeta, type SeoConfig } from "~/utils/seo-meta";
 import { WeaverseContent } from "~/weaverse";
 
 export const headers = routeHeaders;
@@ -72,8 +72,8 @@ export const loader = async (args: LoaderFunctionArgs) => {
   });
 };
 
-export const meta: MetaFunction<typeof loader> = ({ loaderData }) => {
-  return getSeoMeta(loaderData?.seo as SeoConfig);
+export const meta: MetaFunction<typeof loader> = ({ loaderData, matches }) => {
+  return getRouteSeoMeta(matches, loaderData?.seo as SeoConfig);
 };
 export default function Blogs() {
   return (

@@ -7,7 +7,7 @@ import { CACHE_DEFAULT, routeHeaders } from "~/utils/cache";
 import { PAGINATION_SIZE } from "~/utils/const";
 import { getPaginationVariables } from "~/utils/pagination";
 import { skipRevalidationForCartActions } from "~/utils/revalidation";
-import { getSeoMeta, type SeoConfig } from "~/utils/seo-meta";
+import { getRouteSeoMeta, type SeoConfig } from "~/utils/seo-meta";
 import { unwrapStorefront } from "~/utils/storefront";
 import { WeaverseContent } from "~/weaverse";
 
@@ -59,8 +59,8 @@ export async function loader({
   });
 }
 
-export const meta: MetaFunction<typeof loader> = ({ loaderData }) => {
-  return getSeoMeta(loaderData?.seo as SeoConfig);
+export const meta: MetaFunction<typeof loader> = ({ loaderData, matches }) => {
+  return getRouteSeoMeta(matches, loaderData?.seo as SeoConfig);
 };
 export default function AllProducts() {
   return <WeaverseContent />;

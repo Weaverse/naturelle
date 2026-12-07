@@ -1,0 +1,268 @@
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import test from "node:test";
+import { createMemoryRouter, type MetaDescriptor } from "react-router";
+import { skipRevalidationForCartActions } from "../app/utils/revalidation.ts";
+import {
+  getRouteSeoMeta,
+  getSeoMeta,
+  type SeoConfig,
+} from "../app/utils/seo-meta.ts";
+
+const rootSeo = {
+  title: "Naturelle",
+  titleTemplate: "%s | Hydrogen Demo Store",
+  type: "website",
+  siteName: "Naturelle",
+  url: "https://store.example/en-us/products/cleanser?variant=1",
+  media: {
+    type: "image",
+    url: "https://cdn.example/brand-cover.jpg",
+    width: 1200,
+    height: 630,
+    altText: "Naturelle",
+  },
+} satisfies SeoConfig;
+
+function values(tags: MetaDescriptor[], key: string) {
+  return tags.flatMap((tag) => {
+    if (
+      ("property" in tag && tag.property === key) ||
+      ("name" in tag && tag.name === key)
+    ) {
+      return ["content" in tag ? tag.content : undefined];
+    }
+    return [];
+  });
+}
+
+function waitForIdle(router: ReturnType<typeof createMemoryRouter>) {
+  return new Promise<void>((resolve) => {
+    if (router.state.initialized && router.state.navigation.state === "idle") {
+      resolve();
+      return;
+    }
+    const unsubscribe = router.subscribe((state) => {
+      if (state.initialized && state.navigation.state === "idle") {
+        unsubscribe();
+        resolve();
+      }
+    });
+  });
+}
+
+test("product metadata emits the complete Open Graph and Twitter card set", () => {
+  const tags = getRouteSeoMeta([{ id: "root", loaderData: { seo: rootSeo } }], {
+    title: "Gel Cleanser",
+    description: "A gentle cleanser.",
+    type: "product",
+    url: "https://store.example/en-us/products/cleanser?variant=2",
+    media: {
+      type: "image",
+      url: "/images/cleanser.webp",
+      width: 1254,
+      height: 1254,
+      altText: "Gel Cleanser",
+    },
+  });
+
+  const image = "https://store.example/images/cleanser.webp";
+  assert.deepEqual(values(tags, "og:type"), ["product"]);
+  assert.deepEqual(values(tags, "og:site_name"), ["Naturelle"]);
+  assert.deepEqual(values(tags, "og:url"), [
+    "https://store.example/en-us/products/cleanser",
+  ]);
+  assert.deepEqual(values(tags, "og:image"), [image]);
+  assert.deepEqual(values(tags, "og:image:url"), [image]);
+  assert.deepEqual(values(tags, "og:image:secure_url"), [image]);
+  assert.deepEqual(values(tags, "og:image:type"), ["image/webp"]);
+  assert.deepEqual(values(tags, "og:image:width"), ["1254"]);
+  assert.deepEqual(values(tags, "og:image:height"), ["1254"]);
+  assert.deepEqual(values(tags, "og:image:alt"), ["Gel Cleanser"]);
+  assert.deepEqual(values(tags, "twitter:card"), ["summary_large_image"]);
+  assert.deepEqual(values(tags, "twitter:image"), [image]);
+  assert.deepEqual(
+    tags.filter((tag) => "title" in tag),
+    [{ title: "Gel Cleanser" }],
+  );
+});
+
+test("pages without their own image keep the shop social metadata", () => {
+  for (const routeSeo of [
+    { title: "Home" },
+    { title: "About", media: { type: "image" as const, url: null } },
+  ]) {
+    const tags = getRouteSeoMeta(
+      [{ id: "root", data: { seo: rootSeo } }],
+      routeSeo,
+    );
+    assert.deepEqual(values(tags, "og:type"), ["website"]);
+    assert.deepEqual(values(tags, "og:site_name"), ["Naturelle"]);
+    assert.deepEqual(values(tags, "og:image"), [
+      "https://cdn.example/brand-cover.jpg",
+    ]);
+    assert.deepEqual(values(tags, "twitter:card"), ["summary_large_image"]);
+    assert.deepEqual(values(tags, "twitter:image"), [
+      "https://cdn.example/brand-cover.jpg",
+    ]);
+  }
+});
+
+test("article and collection metadata preserve route images and types", () => {
+  const article = getRouteSeoMeta([{ id: "root", data: { seo: rootSeo } }], {
+    title: "Journal entry",
+    type: "article",
+    media: "https://cdn.example/article.png",
+  });
+  assert.deepEqual(values(article, "og:type"), ["article"]);
+  assert.deepEqual(values(article, "og:image"), [
+    "https://cdn.example/article.png",
+  ]);
+
+  const collection = getRouteSeoMeta([{ id: "root", data: { seo: rootSeo } }], {
+    title: "Skin care",
+    media: { type: "image", url: "//cdn.example/collection.png" },
+  });
+  assert.deepEqual(values(collection, "og:type"), ["website"]);
+  assert.deepEqual(values(collection, "og:image"), [
+    "https://cdn.example/collection.png",
+  ]);
+});
+
+test("a page without an image uses a summary Twitter card", () => {
+  const tags = getSeoMeta({ title: "No image" });
+  assert.deepEqual(values(tags, "twitter:card"), ["summary"]);
+  assert.deepEqual(values(tags, "twitter:image"), []);
+});
+
+test("unsafe image URLs are not advertised to social crawlers", () => {
+  const tags = getSeoMeta({
+    title: "Unsafe image",
+    media: "data:image/svg+xml,<svg />",
+  });
+  assert.deepEqual(values(tags, "og:image"), []);
+  assert.deepEqual(values(tags, "twitter:card"), ["summary"]);
+  assert.deepEqual(values(tags, "twitter:image"), []);
+});
+
+test("an unsafe route image does not replace the shop fallback", () => {
+  const tags = getRouteSeoMeta([{ id: "root", data: { seo: rootSeo } }], {
+    title: "Unsafe route image",
+    url: "https://store.example/en-us/pages/about",
+    media: "javascript:alert(1)",
+  });
+  assert.deepEqual(values(tags, "og:image"), [
+    "https://cdn.example/brand-cover.jpg",
+  ]);
+  assert.deepEqual(values(tags, "twitter:image"), [
+    "https://cdn.example/brand-cover.jpg",
+  ]);
+});
+
+test("an image-free product keeps the shop social image fallback", () => {
+  const tags = getRouteSeoMeta([{ id: "root", data: { seo: rootSeo } }], {
+    title: "Image-free product",
+    type: "product",
+    url: "https://store.example/en-us/products/image-free",
+    media: null,
+  });
+  assert.deepEqual(values(tags, "og:type"), ["product"]);
+  assert.deepEqual(values(tags, "og:image"), [
+    "https://cdn.example/brand-cover.jpg",
+  ]);
+  assert.deepEqual(values(tags, "twitter:card"), ["summary_large_image"]);
+  assert.deepEqual(values(tags, "twitter:image"), [
+    "https://cdn.example/brand-cover.jpg",
+  ]);
+});
+
+test("product-to-home navigation uses the current homepage URL", async () => {
+  let rootLoads = 0;
+  const router = createMemoryRouter(
+    [
+      {
+        id: "root",
+        path: "/:locale",
+        loader: ({ request }) => {
+          rootLoads += 1;
+          return { seo: { ...rootSeo, url: request.url } };
+        },
+        shouldRevalidate: skipRevalidationForCartActions,
+        children: [
+          {
+            id: "home",
+            index: true,
+            loader: ({ request }) => ({
+              seo: { title: "Home", url: request.url },
+            }),
+          },
+          {
+            id: "product",
+            path: "products/:handle",
+            loader: ({ request }) => ({
+              seo: { title: "Cleanser", type: "product", url: request.url },
+            }),
+          },
+        ],
+      },
+    ],
+    { initialEntries: ["/en-us/products/cleanser"] },
+  );
+
+  try {
+    await waitForIdle(router);
+    await router.navigate("/en-us");
+    await waitForIdle(router);
+
+    const matches = router.state.matches.map((match) => ({
+      id: match.route.id,
+      data: router.state.loaderData[match.route.id],
+    }));
+    const tags = getRouteSeoMeta(
+      matches,
+      router.state.loaderData.home.seo as SeoConfig,
+    );
+    const canonical = tags.find(
+      (tag) => "rel" in tag && tag.rel === "canonical",
+    );
+
+    assert.equal(rootLoads, 1);
+    assert.equal(router.state.location.pathname, "/en-us");
+    assert.equal(
+      canonical && "href" in canonical ? canonical.href : undefined,
+      "http://localhost/en-us",
+    );
+    assert.deepEqual(values(tags, "og:url"), ["http://localhost/en-us"]);
+  } finally {
+    router.dispose();
+  }
+
+  const homepageSource = readFileSync(
+    new URL("../app/routes/($locale)._index.tsx", import.meta.url),
+    "utf8",
+  );
+  assert.match(
+    homepageSource,
+    /seoPayload\.home\(\{\s*url:\s*request\.url\s*\}\)/,
+  );
+});
+
+test("every public page meta function merges the root social metadata", () => {
+  for (const name of [
+    "($locale)._index.tsx",
+    "($locale).products.$handle.tsx",
+    "($locale).collections.$handle.tsx",
+    "($locale).blogs.$blogHandle.$articleHandle.tsx",
+    "($locale).pages.$handle.tsx",
+    "($locale).search.tsx",
+    "($locale).products._index.tsx",
+    "($locale).collections._index.tsx",
+    "($locale).blogs.$blogHandle._index.tsx",
+  ]) {
+    const source = readFileSync(
+      new URL(`../app/routes/${name}`, import.meta.url),
+      "utf8",
+    );
+    assert.match(source, /getRouteSeoMeta\(matches,/);
+  }
+});
