@@ -3,15 +3,29 @@
 ## 2026.12.1
 
 - [breaking] Upgrade the storefront runtime from Hydrogen `2026.4` to
-  Hydrogen `2026.10` and from `@weaverse/hydrogen` v5 to v6. Custom server,
-  cart, analytics, account, or Weaverse integrations should be reviewed against
-  the new request lifecycle and package APIs.
+  `@shopify/hydrogen@2026.10.4` and from `@weaverse/hydrogen` v5 to `6.8.0`.
+  Custom server, cart, analytics, customer-account, or Weaverse integrations
+  should be reviewed against the new request lifecycle and package APIs.
 - [feature] Add the Hydrogen `2026.10` Shopify request handlers, cart store,
   Customer Account session flow, Shopify analytics scripts, and Oxygen Worker
   runtime while preserving Markets-aware localized routes.
-- [fix] Keep storefront data, search, collections, cart, redirects, SEO, CSP,
-  Weaverse Studio preview, and response headers working with React Router
-  `7.18`, React `19.2`, and the new Oxygen build output.
+- [feature] Add the UCP profile and discovery link, agent manifests, complete
+  product and collection sitemap URLs, crawlable policy pages, and complete
+  Open Graph and Twitter product metadata for shopping agents and crawlers.
+- [fix] Preserve the selected market in Hydrogen cart requests, custom discount
+  and gift-card actions, and customer-account cart synchronization so cart
+  currency, pricing, buyer country, and checkout stay in the active market.
+- [fix] Restore accessible add-to-cart error feedback without firing the success
+  callback when Shopify rejects a line or the cart request fails.
+- [fix] Preserve collection and search sorting, filtering, pagination, result
+  counts, and analytics after the legacy Hydrogen pagination components were
+  removed.
+- [fix] Preserve cart drawer and cart page behavior, including order notes,
+  applied discounts, gift cards, checkout loading state, and the Shop Pay button
+  height expected by the existing theme UI.
+- [fix] Keep storefront data, redirects, SEO, CSP, analytics, Weaverse Studio
+  preview, and response headers working with React Router `7.18`, React `19.2`,
+  and the new Oxygen build output.
 - [fix] Update MiniOxygen SSR dependency optimization and locale redirects so
   development and production previews render dynamic storefront data without
   immutable-header or CommonJS runtime errors.
