@@ -1,17 +1,22 @@
-import { Dialog } from "@headlessui/react";
+import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
 import type { CustomerAddressInput } from "@shopify/hydrogen/customer-account-api-types";
 import { useTranslation } from "@weaverse/hydrogen/react-router";
 import { useEffect, useState } from "react";
 import {
   Form,
   useActionData,
+  useFetcher,
   useNavigation,
-  useOutlet,
   useOutletContext,
 } from "react-router";
 import { Button } from "~/components/button";
 import { Checkbox } from "~/components/checkbox";
 import { Input } from "~/components/input";
+import {
+  ADDRESS_ERROR_CODES,
+  type AddressErrorCode,
+  isAddressErrorCode,
+} from "~/utils/address-errors";
 import { IconClose } from "../icon";
 import type {
   AddressFragment,
@@ -22,74 +27,99 @@ type AddressFormData = Omit<CustomerAddressInput, "countryCode"> & {
   countryCode?: string;
 };
 
+type AddressActionResponse = {
+  error?: null | string | Record<string, unknown>;
+};
+
+const ADDRESS_ERROR_TRANSLATION_KEYS = {
+  [ADDRESS_ERROR_CODES.invalidCountryCode]: "account.invalidCountryCode",
+} as const satisfies Record<AddressErrorCode, string>;
+
 function AddressCard(props: {
   address: AddressFragment;
   defaultAddress?: boolean;
 }) {
   const { t } = useTranslation();
   let { address, defaultAddress } = props;
+  const deleteFetcher = useFetcher<AddressActionResponse>();
+  const deleteError = useAddressActionError(
+    deleteFetcher.data?.error,
+    address.id,
+  );
+  const isDeleting = deleteFetcher.state !== "idle";
   return (
-    <div className="space-y-2 border border-bar-subtle p-5">
-      {defaultAddress && (
-        <div className="w-fit rounded-sm bg-label-soldout-background px-2.5 py-1 text-text-inverse">
-          {t("account.defaultAddress")}
+    <article className="flex min-h-[202px] flex-col justify-center rounded-[2px] border border-border-subtle p-5">
+      <div className="flex flex-col gap-3">
+        {defaultAddress && (
+          <div className="w-fit rounded-sm bg-label-soldout-background px-2.5 py-1 text-sm leading-[1.6] tracking-[-0.14px] text-text-inverse">
+            {t("account.defaultAddress")}
+          </div>
+        )}
+        <div className="leading-[1.6] tracking-[-0.16px]">
+          <p className="mb-2 font-semibold">
+            {address.firstName} {address.lastName}
+          </p>
+          {address.company ? <p>{address.company}</p> : null}
+          <p>{address.address1}</p>
+          {address.address2 ? <p>{address.address2}</p> : null}
+          <p>
+            {[address.city, address.zoneCode, address.countryCode]
+              .filter(Boolean)
+              .join(", ")}
+          </p>
+          <p>{address.zip}</p>
+          {address.phoneNumber ? <p>{address.phoneNumber}</p> : null}
         </div>
-      )}
-      <p className="font-semibold">
-        {address.firstName} {address.lastName}
-      </p>
-      <p>{address.address1}</p>
-      <p>
-        {address.city}, {address.countryCode}
-      </p>
-      <p>{address.zip}</p>
-      <p></p>
-      <p>{address.phoneNumber}</p>
-      <div className="flex gap-1">
-        <EditAddress address={address} />
-        <Form id={address.id}>
-          <input type="hidden" name="addressId" defaultValue={address.id} />
-          <Button
-            variant="link"
-            formMethod="DELETE"
-            type="submit"
-            className="ml-2.5 p-0 font-normal"
-          >
-            {t("account.removeAddress")}
-          </Button>
-        </Form>
+        <div className="flex items-center gap-2.5 text-text-subtle">
+          <EditAddress address={address} isDefault={defaultAddress} />
+          {!defaultAddress ? (
+            <deleteFetcher.Form method="DELETE">
+              <input type="hidden" name="addressId" defaultValue={address.id} />
+              <Button
+                disabled={isDeleting}
+                loading={isDeleting}
+                variant="link"
+                type="submit"
+                className="h-auto p-0 font-normal text-text-subtle"
+              >
+                {t("account.removeAddress")}
+              </Button>
+            </deleteFetcher.Form>
+          ) : null}
+        </div>
+        {deleteError ? (
+          <p className="text-sm text-text-primary" role="alert">
+            {deleteError}
+          </p>
+        ) : null}
       </div>
-    </div>
+    </article>
   );
 }
 
 export default function Addresses() {
   const { t } = useTranslation();
-  const outlet = useOutlet();
   const { customer } = useOutletContext<{ customer: CustomerFragment }>();
   const { defaultAddress, addresses: _addresses } = customer;
   let addresses = _addresses.nodes.filter(
     (address) => address.id !== defaultAddress?.id,
   );
 
-  // if (outlet)
-  //   return (
-  //     <div>
-  //       <Outlet />
-  //     </div>
-  //   );
-
   return (
-    <div className="account-addresses">
-      <h2 className="text-xl">{t("account.addressBook")}</h2>
-      <NewAddress />
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <AddressCard address={defaultAddress} defaultAddress />
-        {addresses.map((address) => (
-          <AddressCard key={address.id} address={address} />
-        ))}
+    <section className="account-addresses flex flex-col gap-4">
+      <h2 className="text-[31px] leading-[1.1]">{t("account.addressBook")}</h2>
+      <div className="flex flex-col items-start gap-5">
+        <NewAddress />
+        <div className="grid w-full grid-cols-1 gap-5 md:grid-cols-2">
+          {defaultAddress && (
+            <AddressCard address={defaultAddress} defaultAddress />
+          )}
+          {addresses.map((address) => (
+            <AddressCard key={address.id} address={address} />
+          ))}
+        </div>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -106,29 +136,25 @@ function AddressPopup({
 }) {
   const { t } = useTranslation();
   return (
-    <Dialog
-      open={open}
-      onClose={() => {
-        // This confirmation dialog must be closed with an explicit action.
-      }}
-      className="relative z-50"
-    >
-      <div className="fixed inset-0 flex w-screen items-center justify-center bg-black/60 p-4">
-        <Dialog.Panel className="w-full max-w-[446px] space-y-4 rounded-xl border bg-white p-6">
-          <div className="flex items-center justify-between">
-            <Dialog.Title>{title}</Dialog.Title>
+    <Dialog open={open} onClose={onClose} className="relative z-50">
+      <div className="fixed inset-0 bg-text-primary/60" aria-hidden="true" />
+      <div className="fixed inset-0 flex w-screen items-center justify-center overflow-y-auto p-4">
+        <DialogPanel className="my-auto w-full max-w-[446px] bg-background px-6 pt-3 pb-6">
+          <div className="mb-4 flex items-center gap-4">
+            <DialogTitle className="flex-1 py-2.5 text-[37px] leading-[1.1]">
+              {title}
+            </DialogTitle>
             <button
               type="button"
-              className="-m-4 p-4 text-foreground transition"
+              className="flex size-10 items-center justify-center"
               onClick={onClose}
-              data-test="close-cart"
             >
               <IconClose aria-label={t("accessibility.close")} />
             </button>
           </div>
 
           {children}
-        </Dialog.Panel>
+        </DialogPanel>
       </div>
     </Dialog>
   );
@@ -139,9 +165,7 @@ function NewAddress() {
   let [isOpen, setIsOpen] = useState(false);
   return (
     <>
-      <Button className="mb-5 mt-4 font-normal" onClick={() => setIsOpen(true)}>
-        {t("account.addAddress")}
-      </Button>
+      <Button onClick={() => setIsOpen(true)}>{t("account.addAddress")}</Button>
       <AddressPopup
         title={t("account.addAddress")}
         open={isOpen}
@@ -153,7 +177,13 @@ function NewAddress() {
   );
 }
 
-function EditAddress({ address }: { address: AddressFragment }) {
+function EditAddress({
+  address,
+  isDefault,
+}: {
+  address: AddressFragment;
+  isDefault?: boolean;
+}) {
   const { t } = useTranslation();
   let [isOpen, setIsOpen] = useState(false);
   let onClose = () => setIsOpen(false);
@@ -162,9 +192,9 @@ function EditAddress({ address }: { address: AddressFragment }) {
       <Button
         variant="link"
         onClick={() => setIsOpen(true)}
-        className="p-0 font-normal"
+        className="h-auto p-0 font-normal text-text-subtle underline underline-offset-2"
       >
-        {t("account.editAddress")}
+        {t("account.edit")}
       </Button>
       <AddressPopup
         title={t("account.editAddress")}
@@ -175,14 +205,14 @@ function EditAddress({ address }: { address: AddressFragment }) {
           addressId={address.id}
           address={address}
           onSucess={onClose}
-          defaultAddress={null}
+          defaultAddress={isDefault ? address : null}
         >
           {({ stateForMethod }) => (
-            <div className="space-x-3 text-right">
+            <div className="flex justify-end gap-3 pt-2.5">
               <Button
                 disabled={stateForMethod("PUT") !== "idle"}
                 variant="secondary"
-                className="font-normal"
+                type="button"
                 onClick={onClose}
               >
                 {t("account.cancel")}
@@ -191,7 +221,6 @@ function EditAddress({ address }: { address: AddressFragment }) {
                 disabled={stateForMethod("PUT") !== "idle"}
                 formMethod="PUT"
                 type="submit"
-                className="font-normal"
                 loading={stateForMethod("PUT") !== "idle"}
               >
                 {t("account.save")}
@@ -227,11 +256,11 @@ function NewAddressForm({ onClose }: { onClose: () => void }) {
       defaultAddress={null}
     >
       {({ stateForMethod }) => (
-        <div className="space-x-3 text-right">
+        <div className="flex justify-end gap-3 pt-2.5">
           <Button
-            disabled={stateForMethod("PUT") !== "idle"}
+            disabled={stateForMethod("POST") !== "idle"}
             variant="secondary"
-            className="font-normal"
+            type="button"
             onClick={onClose}
           >
             {t("account.cancel")}
@@ -240,7 +269,6 @@ function NewAddressForm({ onClose }: { onClose: () => void }) {
             disabled={stateForMethod("POST") !== "idle"}
             formMethod="POST"
             type="submit"
-            className="font-normal"
             loading={stateForMethod("POST") !== "idle"}
           >
             {t("account.save")}
@@ -250,11 +278,6 @@ function NewAddressForm({ onClose }: { onClose: () => void }) {
     </AddressForm>
   );
 }
-
-type ActionResponse = {
-  error: string | null;
-  customer: CustomerFragment | null;
-};
 
 export function AddressForm({
   addressId,
@@ -275,17 +298,17 @@ export function AddressForm({
 }) {
   const { t } = useTranslation();
   const { state, formMethod } = useNavigation();
-  const action = useActionData<ActionResponse>();
-  const error = action?.error?.[0];
+  const action = useActionData<AddressActionResponse>();
+  const error = useAddressActionError(action?.error, addressId);
   const isDefaultAddress = defaultAddress?.id === addressId;
   useEffect(() => {
-    if (state === "loading" && action) {
+    if (state === "loading" && action && !error) {
       onSucess?.();
     }
-  }, [action, state, onSucess]);
+  }, [action, error, state, onSucess]);
   return (
     <Form id={addressId}>
-      <fieldset className="space-y-3">
+      <fieldset className="flex flex-col gap-3 [&_input]:rounded-xl [&_input]:bg-background-basic">
         <input type="hidden" name="addressId" defaultValue={addressId} />
         <Input
           aria-label={t("account.firstName")}
@@ -345,16 +368,16 @@ export function AddressForm({
           required
           type="text"
         />
-        {/* <Input
-          aria-label="State/Province"
+        <Input
+          aria-label={t("account.stateProvinceCode")}
           autoComplete="address-level1"
-          defaultValue={address?.zoneCode ?? ''}
+          autoCapitalize="characters"
+          defaultValue={address?.zoneCode ?? ""}
           id="zoneCode"
           name="zoneCode"
-          placeholder="State / Province"
-          required
+          placeholder={t("account.stateProvinceCode")}
           type="text"
-        /> */}
+        />
         <Input
           aria-label={t("account.postalCode")}
           autoComplete="postal-code"
@@ -362,7 +385,6 @@ export function AddressForm({
           id="zip"
           name="zip"
           placeholder={t("account.postalCode")}
-          required
           type="text"
         />
         <Input
@@ -386,27 +408,53 @@ export function AddressForm({
           pattern="^\+?[1-9]\d{3,14}$"
           type="tel"
         />
-        <div className="flex gap-2">
+        <label className="flex items-center gap-2.5">
           <Checkbox
+            disabled={isDefaultAddress}
             id="defaultAddress"
             name="defaultAddress"
             defaultChecked={isDefaultAddress}
           />
           <span>{t("account.setDefaultAddress")}</span>
-        </div>
+        </label>
         {error ? (
-          <p>
-            <mark>
-              <small>{error}</small>
-            </mark>
+          <p className="text-sm text-text-primary" role="alert">
+            {error}
           </p>
-        ) : (
-          <br />
-        )}
+        ) : null}
         {children({
           stateForMethod: (method) => (formMethod === method ? state : "idle"),
         })}
       </fieldset>
     </Form>
   );
+}
+
+function getAddressActionError(
+  error: AddressActionResponse["error"],
+  addressId: string,
+) {
+  if (!error) {
+    return null;
+  }
+  if (typeof error === "string") {
+    return error;
+  }
+
+  const addressError = error[addressId];
+  return typeof addressError === "string" ? addressError : null;
+}
+
+function useAddressActionError(
+  error: AddressActionResponse["error"],
+  addressId: string,
+) {
+  const { t } = useTranslation();
+  const actionError = getAddressActionError(error, addressId);
+
+  if (!actionError || !isAddressErrorCode(actionError)) {
+    return actionError;
+  }
+
+  return t(ADDRESS_ERROR_TRANSLATION_KEYS[actionError]);
 }

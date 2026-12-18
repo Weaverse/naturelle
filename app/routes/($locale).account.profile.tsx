@@ -44,8 +44,8 @@ export async function action({ request, context }: ActionFunctionArgs) {
       if (!validInputKeys.includes(key as any)) {
         continue;
       }
-      if (typeof value === "string" && value.length) {
-        customer[key as (typeof validInputKeys)[number]] = value;
+      if (typeof value === "string") {
+        customer[key as (typeof validInputKeys)[number]] = value.trim();
       }
     }
 

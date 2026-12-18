@@ -1,12 +1,13 @@
 import { useTranslation } from "@weaverse/hydrogen/react-router";
 import {
   type LoaderFunctionArgs,
-  NavLink,
   Outlet,
   data as response,
   useLoaderData,
+  useLocation,
 } from "react-router";
 import { CUSTOMER_DETAILS_QUERY } from "~/graphql/customer-account/customer-details-query";
+import { IconSignOut } from "~/components/icon";
 import { usePrefixPathWithLocale } from "~/utils/locale";
 import { skipRevalidationForCartActions } from "~/utils/revalidation";
 
@@ -34,55 +35,21 @@ export async function loader({ context }: LoaderFunctionArgs) {
 export default function AccountLayout() {
   const { t } = useTranslation();
   const { customer } = useLoaderData<typeof loader>();
-
-  const heading = customer
-    ? customer.firstName
-      ? t("account.welcome", { name: customer.firstName })
-      : t("account.welcomeGeneric")
-    : t("account.details");
+  const { pathname } = useLocation();
+  const isOrderDetail = /\/account\/orders\/[^/]+\/?$/.test(pathname);
 
   return (
-    <div className="account container p-6 space-y-3">
-      <h1>{heading}</h1>
-      <Logout />
-      <AccountMenu />
+    <main className="account mx-auto flex w-full max-w-[984px] flex-col gap-8 px-5 pt-10 pb-20 md:px-8">
+      {!isOrderDetail && (
+        <div className="flex flex-col items-start">
+          <h1 className="text-[44px] leading-[1.1]">
+            {t("account.myAccount")}
+          </h1>
+          <Logout />
+        </div>
+      )}
       <Outlet context={{ customer }} />
-    </div>
-  );
-}
-
-function AccountMenu() {
-  const { t } = useTranslation();
-  const ordersPath = usePrefixPathWithLocale("/account/orders");
-  const profilePath = usePrefixPathWithLocale("/account/profile");
-  const addressesPath = usePrefixPathWithLocale("/account/addresses");
-  function isActiveStyle({
-    isActive,
-    isPending,
-  }: {
-    isActive: boolean;
-    isPending: boolean;
-  }) {
-    return {
-      fontWeight: isActive ? "bold" : undefined,
-      color: isPending ? "grey" : "black",
-    };
-  }
-
-  return (
-    <nav>
-      <NavLink to={ordersPath} style={isActiveStyle}>
-        {t("account.orders")} &nbsp;
-      </NavLink>
-      &nbsp;|&nbsp;
-      <NavLink to={profilePath} style={isActiveStyle}>
-        &nbsp; {t("account.profile")} &nbsp;
-      </NavLink>
-      &nbsp;|&nbsp;
-      <NavLink to={addressesPath} style={isActiveStyle}>
-        &nbsp; {t("account.addresses")} &nbsp;
-      </NavLink>
-    </nav>
+    </main>
   );
 }
 
@@ -90,9 +57,19 @@ function Logout() {
   const { t } = useTranslation();
   const returnTo = usePrefixPathWithLocale("/");
   const logoutPath = `/account/logout?return_to=${encodeURIComponent(returnTo)}`;
+
   return (
-    <form className="account-logout" method="POST" action={logoutPath}>
-      &nbsp;<button type="submit">{t("account.signOut")}</button>
+    <form method="POST" action={logoutPath}>
+      <button
+        className="flex items-center gap-1.5 text-base leading-[1.6] tracking-[-0.32px] text-text-subtle underline underline-offset-2"
+        type="submit"
+      >
+        <IconSignOut
+          aria-hidden="true"
+          className="size-[18px] text-text-primary"
+        />
+        {t("account.logOut")}
+      </button>
     </form>
   );
 }

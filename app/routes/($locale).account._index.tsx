@@ -1,18 +1,21 @@
 import { flattenConnection } from "@shopify/hydrogen";
 import type { CustomerAddressInput } from "@shopify/hydrogen/customer-account-api-types";
+import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
 import { useTranslation } from "@weaverse/hydrogen/react-router";
+import { useEffect, useState } from "react";
 import {
   type ActionFunctionArgs,
-  Form,
   type LoaderFunctionArgs,
   type MetaFunction,
   data as response,
-  useActionData,
+  useFetcher,
   useLoaderData,
-  useNavigation,
   useOutletContext,
 } from "react-router";
 import Addresses from "~/components/account/addresses";
+import { Button } from "~/components/button";
+import { IconClose } from "~/components/icon";
+import { Input } from "~/components/input";
 import { Link } from "~/components/link";
 import { Pagination } from "~/components/pagination";
 import { ShopifyImage as Image } from "~/components/shopify-image";
@@ -25,7 +28,8 @@ import { CUSTOMER_ORDERS_QUERY } from "~/graphql/customer-account/customer-order
 import { useRootLoaderData } from "~/root";
 import { getPaginationVariables } from "~/utils/pagination";
 import { DEFAULT_LOCALE } from "~/utils/const";
-import { formatDate } from "~/utils/locale";
+import { formatDate, usePrefixPathWithLocale } from "~/utils/locale";
+import { ADDRESS_ERROR_CODES } from "~/utils/address-errors";
 import type {
   CustomerFragment,
   CustomerOrdersFragment,
@@ -78,41 +82,9 @@ export async function action({ request, context }: ActionFunctionArgs) {
       );
     }
 
-    const defaultAddress = form.has("defaultAddress")
-      ? String(form.get("defaultAddress")) === "on"
-      : false;
-    const address: CustomerAddressInput = {};
-    const keys = [
-      "address1",
-      "address2",
-      "city",
-      "company",
-      "firstName",
-      "lastName",
-      "phoneNumber",
-      "zoneCode",
-      "zip",
-    ] as const satisfies readonly (keyof CustomerAddressInput)[];
-
-    for (const key of keys) {
-      const value = form.get(key);
-      if (typeof value === "string") {
-        address[key] = value;
-      }
-    }
-
-    const countryCode = String(form.get("countryCode") ?? "")
-      .trim()
-      .toUpperCase();
-    if (!/^[A-Z]{2}$/.test(countryCode)) {
-      throw new Error("Country must be a two-letter country code.");
-    }
-    address.countryCode = countryCode as NonNullable<
-      CustomerAddressInput["countryCode"]
-    >;
-
     switch (request.method) {
       case "POST": {
+        const { address, defaultAddress } = parseAddressForm(form);
         // handle new address creation
         try {
           const { data, errors } = await customerAccount.graphql(
@@ -151,6 +123,7 @@ export async function action({ request, context }: ActionFunctionArgs) {
       }
 
       case "PUT": {
+        const { address, defaultAddress } = parseAddressForm(form);
         // handle address updates
         try {
           const { data, errors } = await customerAccount.graphql(
@@ -241,20 +214,68 @@ export async function action({ request, context }: ActionFunctionArgs) {
   }
 }
 
+const ADDRESS_INPUT_KEYS = [
+  "address1",
+  "address2",
+  "city",
+  "company",
+  "firstName",
+  "lastName",
+  "phoneNumber",
+  "zoneCode",
+  "zip",
+] as const satisfies readonly (keyof CustomerAddressInput)[];
+
+function parseAddressForm(form: FormData) {
+  const defaultAddress = form.get("defaultAddress") === "on";
+  const address: CustomerAddressInput = {};
+
+  for (const key of ADDRESS_INPUT_KEYS) {
+    const value = form.get(key);
+    if (typeof value === "string") {
+      address[key] = normalizeAddressValue(key, value);
+    }
+  }
+
+  const countryCode = String(form.get("countryCode") ?? "")
+    .trim()
+    .toUpperCase();
+  if (!/^[A-Z]{2}$/.test(countryCode)) {
+    throw new Error(ADDRESS_ERROR_CODES.invalidCountryCode);
+  }
+  address.countryCode = countryCode as NonNullable<
+    CustomerAddressInput["countryCode"]
+  >;
+
+  return { address, defaultAddress };
+}
+
+function normalizeAddressValue(
+  key: (typeof ADDRESS_INPUT_KEYS)[number],
+  value: string,
+) {
+  const normalizedValue = value.trim();
+  if (key !== "zoneCode") {
+    return normalizedValue;
+  }
+
+  return normalizedValue.toUpperCase();
+}
+
 export default function Account() {
   const { customer } = useLoaderData<{ customer: CustomerOrdersFragment }>();
   const { t } = useTranslation();
   const { orders } = customer;
   return (
-    <div className="space-y-10">
-      <div className="orders space-y-4">
-        <h2 className="text-xl">{t("account.orders")}</h2>
+    <div className="flex flex-col gap-10">
+      <section className="orders flex flex-col gap-4">
+        <h2 className="text-[31px] leading-[1.1]">{t("account.orders")}</h2>
         {orders.nodes.length ? (
           <OrdersTable orders={orders} />
         ) : (
           <EmptyOrders />
         )}
-      </div>
+      </section>
       <AccountProfile />
       <Addresses />
     </div>
@@ -264,7 +285,7 @@ export default function Account() {
 function OrdersTable({ orders }: Pick<CustomerOrdersFragment, "orders">) {
   const { t } = useTranslation();
   return (
-    <div className="acccount-orders grid grid-cols-1 gap-4 md:grid-cols-2">
+    <div className="account-orders grid grid-cols-1 gap-5 md:grid-cols-2">
       {orders?.nodes.length ? (
         <Pagination connection={orders}>
           {({ nodes, isLoading, PreviousLink, NextLink }) => {
@@ -323,28 +344,37 @@ function OrderItem({ order }: { order: OrderItemFragment }) {
     title = `${item?.title} + ${t("orders.moreItems", { count: length - 1 })}`;
   }
   return (
-    <div className="flex gap-2 border border-bar-subtle p-5">
-      <Image data={image} className="h-auto w-40" width={140} />
-      <div className="space-y-2">
+    <article className="flex min-h-[206px] gap-5 rounded-[2px] border border-border-subtle p-5 max-sm:flex-col">
+      <div className="h-[166px] w-[140px] shrink-0 overflow-hidden bg-background-basic max-sm:w-full">
+        <Image
+          data={image}
+          className="h-full w-full object-cover"
+          width={140}
+          height={166}
+        />
+      </div>
+      <div className="flex min-w-0 flex-1 flex-col justify-center gap-3">
         <Link to={`/account/orders/${btoa(order.id)}`}>
-          <h4 className="font-medium">{title}</h4>
+          <h3 className="truncate font-body text-base font-semibold leading-[1.6] tracking-[-0.16px]">
+            {title}
+          </h3>
         </Link>
-        <div className="space-y-1">
+        <div className="text-text-subtle leading-[1.6] tracking-[-0.16px]">
           <p>{t("orders.orderNumber", { number: order.number })}</p>
           <p>{formatDate(order.processedAt, locale)}</p>
         </div>
 
-        <p className="w-fit rounded bg-label-soldout-background p-2 text-white">
+        <p className="w-fit rounded-sm bg-label-soldout-background px-2.5 py-1 text-sm leading-[1.6] tracking-[-0.14px] text-text-inverse">
           {order.financialStatus}
         </p>
-        {/* <Money data={order.totalPrice} /> */}
-        <p>
-          <Link to={`/account/orders/${btoa(order.id)}`}>
-            {t("account.viewDetails")}
-          </Link>
-        </p>
+        <Link
+          className="w-fit text-text-subtle underline underline-offset-2"
+          to={`/account/orders/${btoa(order.id)}`}
+        >
+          {t("account.viewDetails")}
+        </Link>
       </div>
-    </div>
+    </article>
   );
 }
 
@@ -356,69 +386,108 @@ type ActionResponse = {
 function AccountProfile() {
   const { t } = useTranslation();
   const account = useOutletContext<{ customer: CustomerFragment }>();
-  const { state } = useNavigation();
-  const actionData = useActionData<ActionResponse>();
-  const customer = actionData?.customer ?? account?.customer;
+  const fetcher = useFetcher<ActionResponse>();
+  const profilePath = usePrefixPathWithLocale("/account/profile");
+  const [isOpen, setIsOpen] = useState(false);
+  const customer = fetcher.data?.customer ?? account.customer;
+
+  useEffect(() => {
+    if (fetcher.state === "idle" && fetcher.data && !fetcher.data.error) {
+      setIsOpen(false);
+    }
+  }, [fetcher.data, fetcher.state]);
 
   return (
-    <div className="account-profile">
-      <h2 className="text-xl">{t("account.title")}</h2>
-      <br />
-      <div className="space-y-3 border border-bar-subtle p-5">
-        <div className="space-y-1">
+    <section className="account-profile flex flex-col gap-4">
+      <h2 className="text-[31px] leading-[1.1]">{t("account.title")}</h2>
+      <div className="flex flex-col gap-3 rounded-[2px] border border-border-subtle p-5 leading-[1.6] tracking-[-0.16px]">
+        <div>
           <p>{t("account.firstName")}</p>
-          <p className="font-medium">{customer.firstName}</p>
+          <p className="font-semibold">{customer.firstName}</p>
         </div>
-        <div className="space-y-1">
+        <div>
           <p>{t("account.lastName")}</p>
-          <p className="font-medium">{customer.lastName}</p>
+          <p className="font-semibold">{customer.lastName}</p>
         </div>
-        <div className="space-y-1">
+        <div>
           <p>{t("account.email")}</p>
-          <p className="font-medium">{customer.emailAddress?.emailAddress}</p>
+          <p className="font-semibold">{customer.emailAddress?.emailAddress}</p>
         </div>
+        <button
+          type="button"
+          className="w-fit text-text-subtle underline underline-offset-2"
+          onClick={() => setIsOpen(true)}
+        >
+          {t("account.edit")}
+        </button>
       </div>
-      <div className="hidden">
-        <Form method="PUT">
-          <legend>{t("account.personalInformation")}</legend>
-          <fieldset>
-            <label htmlFor="firstName">{t("account.firstName")}</label>
-            <input
-              id="firstName"
-              name="firstName"
-              type="text"
-              autoComplete="given-name"
-              placeholder={t("account.firstName")}
-              aria-label={t("account.firstName")}
-              defaultValue={customer.firstName ?? ""}
-              minLength={2}
-            />
-            <label htmlFor="lastName">{t("account.lastName")}</label>
-            <input
-              id="lastName"
-              name="lastName"
-              type="text"
-              autoComplete="family-name"
-              placeholder={t("account.lastName")}
-              aria-label={t("account.lastName")}
-              defaultValue={customer.lastName ?? ""}
-              minLength={2}
-            />
-          </fieldset>
-          {actionData?.error ? (
-            <p>
-              <mark>
-                <small>{actionData.error}</small>
-              </mark>
-            </p>
-          ) : (
-            <br />
-          )}
-          <button type="submit" disabled={state !== "idle"}>
-            {state !== "idle" ? t("account.updating") : t("account.update")}
-          </button>
-        </Form>
-      </div>
-    </div>
+
+      <Dialog open={isOpen} onClose={setIsOpen} className="relative z-50">
+        <div className="fixed inset-0 bg-text-primary/60" aria-hidden="true" />
+        <div className="fixed inset-0 flex w-screen items-center justify-center overflow-y-auto p-4">
+          <DialogPanel className="my-auto w-full max-w-[446px] bg-background px-6 pt-3 pb-6">
+            <div className="mb-4 flex items-center gap-4">
+              <DialogTitle className="flex-1 py-2.5 text-[37px] leading-[1.1]">
+                {t("account.editAccount")}
+              </DialogTitle>
+              <button
+                type="button"
+                className="flex size-10 items-center justify-center"
+                onClick={() => setIsOpen(false)}
+              >
+                <IconClose aria-label={t("accessibility.close")} />
+              </button>
+            </div>
+            <fetcher.Form
+              method="PUT"
+              action={profilePath}
+              className="flex flex-col gap-4"
+            >
+              <div className="flex flex-col gap-3 [&_input]:rounded-xl [&_input]:bg-background-basic">
+                <Input
+                  name="firstName"
+                  aria-label={t("account.firstName")}
+                  autoComplete="given-name"
+                  defaultValue={customer.firstName ?? ""}
+                />
+                <Input
+                  name="lastName"
+                  aria-label={t("account.lastName")}
+                  autoComplete="family-name"
+                  defaultValue={customer.lastName ?? ""}
+                />
+                <Input
+                  aria-label={t("account.email")}
+                  defaultValue={customer.emailAddress?.emailAddress ?? ""}
+                  readOnly
+                  type="email"
+                />
+              </div>
+              {fetcher.data?.error ? (
+                <p className="text-sm text-text-primary" role="alert">
+                  {fetcher.data.error}
+                </p>
+              ) : null}
+              <div className="flex justify-end gap-3 pt-2.5">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  onClick={() => setIsOpen(false)}
+                >
+                  {t("account.cancel")}
+                </Button>
+                <Button
+                  type="submit"
+                  loading={fetcher.state !== "idle"}
+                  disabled={fetcher.state !== "idle"}
+                >
+                  {t("account.save")}
+                </Button>
+              </div>
+            </fetcher.Form>
+          </DialogPanel>
+        </div>
+      </Dialog>
+    </section>
   );
 }
