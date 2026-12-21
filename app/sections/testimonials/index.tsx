@@ -176,38 +176,40 @@ const Testimonials = ({
       ref={ref}
       {...rest}
       verticalPadding="none"
-      className="relative overflow-hidden bg-background-basic px-0"
-      containerClassName="max-w-none p-0"
+      className="relative max-w-full overflow-hidden bg-background-basic px-0"
+      containerClassName="min-w-0 max-w-full p-0 lg:max-w-full"
       style={sectionStyle}
     >
-      <div className="absolute inset-0 hidden md:block">
-        <div className="grid h-full grid-cols-2">
-          <Image
-            data={displayImage}
-            className="h-full w-full object-cover"
-            sizes="50vw"
-          />
-          <Image
-            data={displayImage}
-            className="h-full w-full object-cover"
-            sizes="50vw"
-          />
+      <div aria-hidden="true" className="absolute inset-0 hidden desktop:block">
+        <div className="grid h-full min-w-0 grid-cols-2">
+          <div className="relative min-h-0 min-w-0 overflow-hidden">
+            <Image
+              data={displayImage}
+              className="absolute inset-0 h-full w-full object-contain object-center"
+              sizes="50vw"
+              style={{ aspectRatio: "auto" }}
+            />
+          </div>
+          <div className="relative min-h-0 min-w-0 overflow-hidden">
+            <Image
+              data={displayImage}
+              className="absolute inset-0 h-full w-full object-contain object-center"
+              sizes="50vw"
+              style={{ aspectRatio: "auto" }}
+            />
+          </div>
         </div>
       </div>
-      <div className="relative h-[834px] w-full md:hidden">
+      <div className="relative h-[834px] w-full desktop:hidden">
         <Image
           data={displayImage}
-          className="h-full w-full object-cover"
+          className="h-full w-full object-cover object-center md:object-contain"
           sizes="100vw"
         />
       </div>
       {reviewsPosition === "right" && (
-        <div
-          className={cn(
-            "pointer-events-none absolute inset-x-0 top-0 z-20 grid grid-cols-1 md:grid-cols-2",
-          )}
-        >
-          <div className="flex flex-col items-start gap-3 p-5 pt-8 md:p-12 lg:p-[72px]">
+        <div className="pointer-events-none absolute inset-x-0 top-0 z-20 grid min-w-0 grid-cols-1 desktop:grid-cols-2">
+          <div className="flex min-w-0 flex-col items-start gap-3 p-5 pt-8 md:p-12 lg:p-[72px]">
             <div className="flex w-full max-w-[320px] flex-col gap-3 rounded-2xl border border-(--border-color) bg-(--rating-overlay-background) p-6 text-(--text-color) shadow-[0_10px_24px_rgba(0,0,0,0.2)] backdrop-blur-xl">
               <p className="text-xs font-semibold leading-none uppercase tracking-wide opacity-90">
                 {ratingText}
@@ -250,17 +252,17 @@ const Testimonials = ({
       )}
       <div
         className={clsx(
-          "relative z-10 mt-0 flex w-full items-stretch",
+          "relative z-10 mt-0 flex w-full min-w-0 items-stretch",
           reviewsPositionContent[reviewsPosition],
         )}
       >
         <div
           className={clsx(
-            "relative w-full bg-black/20 backdrop-blur-2xl",
-            reviewsPosition === "full" ? "md:w-full" : "md:w-1/2",
+            "relative w-full min-w-0 bg-black/20 backdrop-blur-2xl",
+            reviewsPosition === "full" ? "desktop:w-full" : "desktop:w-1/2",
           )}
         >
-          <div className="absolute inset-0 md:hidden">
+          <div aria-hidden="true" className="absolute inset-0 desktop:hidden">
             <Image
               data={displayImage}
               className="h-full w-full object-cover"
@@ -268,11 +270,13 @@ const Testimonials = ({
             />
             <div className="absolute inset-0 bg-black/20 backdrop-blur-2xl" />
           </div>
-          <div className="relative z-10 flex flex-col gap-10 px-5 py-16 text-(--text-color) [&>.heading]:hidden md:px-6 lg:px-(--desktop-content-padding)">
-            <h2 className="h3 line-clamp-1 font-serif">
+          <div className="relative z-10 flex min-w-0 max-w-full flex-col gap-10 px-5 py-16 text-(--text-color) [&>.heading]:hidden md:px-6 lg:px-(--desktop-content-padding)">
+            <h2 className="h3 line-clamp-1 min-w-0 font-serif">
               {selectedProduct?.title || "Product name"}
             </h2>
-            <div className="flex flex-col gap-5">{children}</div>
+            <div className="flex min-w-0 max-w-full flex-col gap-5">
+              {children}
+            </div>
           </div>
         </div>
       </div>
