@@ -207,6 +207,7 @@
     "returnToAccount": "Return to My Account",
     "product": "Product",
     "quantity": "Quantity",
+    "quantityShort": "Qty",
     "discount": "Discount",
     "currentPrice": "Current price",
     "subtotal": "Subtotal",

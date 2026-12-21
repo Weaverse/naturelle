@@ -106,6 +106,18 @@ export default function OrderRoute() {
         <div className="min-w-0 desktop:w-[678px] desktop:shrink-0">
           <div
             aria-hidden="true"
+            className="flex items-center gap-5 border-border-subtle border-b pb-4 md:hidden"
+          >
+            <p className="min-w-0 flex-1 font-heading text-[31px] leading-[1.1]">
+              {t("account.product")}
+            </p>
+            <p className="w-[72px] shrink-0 text-right font-heading text-[31px] leading-[1.1]">
+              {t("account.total")}
+            </p>
+          </div>
+
+          <div
+            aria-hidden="true"
             className="hidden items-center gap-5 border-border-subtle border-b pb-4 md:flex"
           >
             <div className="flex w-[349px] shrink-0 items-center">
@@ -136,8 +148,8 @@ export default function OrderRoute() {
             ))}
           </div>
 
-          <div className="flex justify-end border-border-subtle border-t pt-4">
-            <div className="flex w-full flex-col gap-4 md:w-[221px]">
+          <div className="flex justify-end border-border-subtle border-y py-4 md:border-b-0 md:pb-0">
+            <div className="flex w-full flex-col gap-3 md:w-[221px]">
               {(discountValue?.amount || discountPercentage) && (
                 <SummaryRow label={t("account.discount")}>
                   {discountPercentage ? (
@@ -171,9 +183,9 @@ export default function OrderRoute() {
           </div>
         </div>
 
-        <div className="flex min-w-0 flex-1 flex-col gap-8">
-          <section className="flex flex-col gap-4">
-            <h2 className="text-[31px] leading-[1.2]">
+        <div className="flex min-w-0 flex-1 flex-col gap-6 desktop:gap-8">
+          <section className="flex flex-col gap-3 desktop:gap-4">
+            <h2 className="text-[31px] leading-[1.1]">
               {t("account.shippingAddress")}
             </h2>
             {order.shippingAddress ? (
@@ -194,9 +206,9 @@ export default function OrderRoute() {
             )}
           </section>
 
-          <section className="flex flex-col items-start gap-4">
-            <h2 className="text-[31px] leading-[1.2]">{t("account.status")}</h2>
-            <span className="rounded-sm bg-label-soldout-background px-3 py-2 text-sm text-text-inverse uppercase leading-none">
+          <section className="flex flex-col items-start gap-3 desktop:gap-4">
+            <h2 className="text-[31px] leading-[1.1]">{t("account.status")}</h2>
+            <span className="rounded-sm bg-label-soldout-background px-2.5 py-1 text-sm leading-[1.6] tracking-[-0.14px] text-text-inverse">
               {t(FULFILLMENT_STATUS_KEYS[fulfillmentStatus])}
             </span>
           </section>
@@ -210,33 +222,37 @@ function OrderLine({ lineItem }: { lineItem: OrderLineItemFullFragment }) {
   const { t } = useTranslation();
 
   return (
-    <div className="grid grid-cols-[96px_minmax(0,1fr)] gap-4 md:flex md:items-center md:gap-5">
-      <div className="flex min-w-0 gap-4 md:w-[349px] md:shrink-0 md:gap-5">
-        {lineItem.image ? (
-          <Image
-            className="size-24 shrink-0 object-cover"
-            data={lineItem.image}
-            height={96}
-            width={96}
-          />
-        ) : (
-          <div className="size-24 shrink-0 bg-background-basic" />
-        )}
-        <div className="hidden min-w-0 flex-col gap-1 md:flex">
-          <p>{lineItem.title}</p>
-          {lineItem.variantTitle && (
-            <p className="text-sm text-text-subtle">{lineItem.variantTitle}</p>
+    <div className="flex items-stretch gap-5 md:items-center">
+      <div className="flex min-w-0 flex-1 items-stretch gap-5 md:w-[349px] md:flex-none">
+        <div className="w-[92px] shrink-0 self-stretch md:size-24 md:self-auto">
+          {lineItem.image ? (
+            <Image
+              className="h-full w-full object-cover"
+              data={lineItem.image}
+              height={96}
+              width={96}
+            />
+          ) : (
+            <div className="h-full w-full bg-background-basic" />
           )}
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col justify-center gap-2 md:gap-1">
+          <p className="font-semibold md:font-normal">{lineItem.title}</p>
+          {lineItem.variantTitle && (
+            <p className="text-text-subtle md:text-sm">
+              {lineItem.variantTitle}
+            </p>
+          )}
+          <div className="md:hidden">
+            <p>
+              {t("account.quantityShort")}: {lineItem.quantity}
+            </p>
+            {lineItem.price && <Money as="p" data={lineItem.price} />}
+          </div>
         </div>
       </div>
 
-      <div className="flex min-w-0 flex-col gap-3 md:contents">
-        <div className="md:hidden">
-          <p>{lineItem.title}</p>
-          {lineItem.variantTitle && (
-            <p className="text-sm text-text-subtle">{lineItem.variantTitle}</p>
-          )}
-        </div>
+      <div className="hidden md:contents">
         <LabeledValue label={t("product.price")}>
           {lineItem.price && (
             <Money as="span" data={lineItem.price} withoutCurrency />
@@ -254,6 +270,17 @@ function OrderLine({ lineItem }: { lineItem: OrderLineItemFullFragment }) {
             />
           )}
         </LabeledValue>
+      </div>
+
+      <div className="w-[72px] shrink-0 text-right md:hidden">
+        <span className="sr-only">{t("account.total")}: </span>
+        {lineItem.totalPrice && (
+          <Money
+            as="span"
+            className="font-semibold"
+            data={lineItem.totalPrice}
+          />
+        )}
       </div>
     </div>
   );
@@ -295,10 +322,10 @@ function SummaryRow({
 }) {
   return (
     <div
-      className={`grid grid-cols-[68px_1fr] gap-4 ${emphasized ? "font-semibold" : ""}`}
+      className={`grid grid-cols-[minmax(0,1fr)_auto] gap-2.5 md:grid-cols-[68px_1fr] md:gap-5 md:text-right ${emphasized ? "font-semibold" : ""}`}
     >
       <span>{label}</span>
-      <span className="text-right">{children}</span>
+      <span className="whitespace-nowrap text-right">{children}</span>
     </div>
   );
 }

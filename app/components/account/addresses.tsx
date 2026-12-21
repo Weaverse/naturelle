@@ -48,8 +48,8 @@ function AddressCard(props: {
   );
   const isDeleting = deleteFetcher.state !== "idle";
   return (
-    <article className="flex min-h-[202px] flex-col justify-center rounded-[2px] border border-border-subtle p-5">
-      <div className="flex flex-col gap-3">
+    <article className="flex h-full min-h-[202px] flex-col rounded-[2px] border border-border-subtle p-5">
+      <div className="flex flex-1 flex-col gap-3">
         {defaultAddress && (
           <div className="w-fit rounded-sm bg-label-soldout-background px-2.5 py-1 text-sm leading-[1.6] tracking-[-0.14px] text-text-inverse">
             {t("account.defaultAddress")}
@@ -70,7 +70,7 @@ function AddressCard(props: {
           <p>{address.zip}</p>
           {address.phoneNumber ? <p>{address.phoneNumber}</p> : null}
         </div>
-        <div className="flex items-center gap-2.5 text-text-subtle">
+        <div className="mt-auto flex items-center gap-2.5 text-text-subtle">
           <EditAddress address={address} isDefault={defaultAddress} />
           {!defaultAddress ? (
             <deleteFetcher.Form method="DELETE">
