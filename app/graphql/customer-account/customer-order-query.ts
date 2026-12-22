@@ -24,15 +24,7 @@ export const CUSTOMER_ORDER_QUERY = gql(`
     price {
       ...OrderMoney
     }
-    discountAllocations {
-      allocatedAmount {
-        ...OrderMoney
-      }
-      discountApplication {
-        ...DiscountApplication
-      }
-    }
-    totalDiscount {
+    totalPrice {
       ...OrderMoney
     }
     image {
@@ -47,13 +39,8 @@ export const CUSTOMER_ORDER_QUERY = gql(`
   fragment Order on Order {
     id
     name
-    statusPageUrl
     processedAt
-    fulfillments(first: 1) {
-      nodes {
-        status
-      }
-    }
+    fulfillmentStatus
     totalTax {
       ...OrderMoney
     }
@@ -65,7 +52,7 @@ export const CUSTOMER_ORDER_QUERY = gql(`
     }
     shippingAddress {
       name
-      formatted(withName: true)
+      formatted(withName: false)
       formattedArea
     }
     discountApplications(first: 100) {

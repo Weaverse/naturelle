@@ -84,21 +84,21 @@ const Review = ({
       data-motion="fade-up"
       ref={ref}
       {...rest}
-      className="relative flex flex-col gap-3 rounded-2xl border border-(--border-color) bg-(--review-background-color) px-6 py-4"
+      className="relative flex w-full min-w-0 flex-col gap-3 overflow-hidden rounded-2xl border border-(--border-color) bg-(--review-background-color) px-6 py-4"
     >
-      <div className="flex items-center gap-4">
+      <div className="flex min-w-0 items-center gap-4">
         <div className="flex size-14 shrink-0 items-center justify-center rounded-full bg-button-primary-background font-medium text-text-inverse">
           {reviewerName?.trim().charAt(0).toUpperCase()}
         </div>
         <div className="min-w-0 flex flex-col gap-2">
           <div className="flex flex-wrap items-center gap-3">
             {reviewerName && (
-              <p className="font-body text-base leading-[160%] font-semibold tracking-[-0.16px] text-(--text-color)">
+              <p className="min-w-0 break-words font-body text-base leading-[160%] font-semibold tracking-[-0.16px] text-(--text-color)">
                 {reviewerName}
               </p>
             )}
             {showVerifiedBuyer && verifiedBuyerText && (
-              <span className="rounded-full bg-background-subtle-2 px-3 py-1 text-xs leading-none text-text-subtle">
+              <span className="max-w-full rounded-full bg-background-subtle-2 px-3 py-1 text-xs leading-none text-text-subtle">
                 {verifiedBuyerText}
               </span>
             )}
@@ -122,12 +122,12 @@ const Review = ({
         </span>
       </div>
       {title && (
-        <p className="font-heading text-[26px] leading-[110%] font-normal text-(--text-color)">
+        <p className="break-words font-heading text-[26px] leading-[110%] font-normal text-(--text-color)">
           {title}
         </p>
       )}
       {description && (
-        <p className="font-body text-base leading-[160%] font-normal tracking-[-0.16px] text-(--text-color) md:line-clamp-2">
+        <p className="break-words font-body text-base leading-[160%] font-normal tracking-[-0.16px] text-(--text-color) md:line-clamp-2">
           {description}
         </p>
       )}
