@@ -160,7 +160,7 @@ export function Header() {
               {!isUtilitySearchOpen && (
                 <>
                   <HeaderCountrySelector />
-                  <AccountLink variant="label" className="whitespace-nowrap" />
+                  <AccountLink compact />
                 </>
               )}
               <div

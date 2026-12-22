@@ -1,4 +1,8 @@
-import { PinterestLogoIcon, TiktokLogoIcon } from "@phosphor-icons/react";
+import {
+  PinterestLogoIcon,
+  SignOutIcon as PhosphorSignOutIcon,
+  TiktokLogoIcon,
+} from "@phosphor-icons/react";
 import { cn } from "~/utils/cn";
 
 type IconProps = React.SVGProps<SVGSVGElement> & {
@@ -122,6 +126,10 @@ export function IconLogin(props: IconProps) {
       />
     </Icon>
   );
+}
+
+export function IconSignOut({ direction: _direction, ...props }: IconProps) {
+  return <PhosphorSignOutIcon {...props} weight="thin" />;
 }
 
 export function IconBag(props: IconProps) {
