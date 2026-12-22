@@ -2,19 +2,15 @@ import { Dialog, DialogPanel, DialogTitle } from "@headlessui/react";
 import type { CustomerAddressInput } from "@shopify/hydrogen/customer-account-api-types";
 import { useTranslation } from "@weaverse/hydrogen/react-router";
 import { useEffect, useState } from "react";
-import {
-  Form,
-  useActionData,
-  useFetcher,
-  useNavigation,
-  useOutletContext,
-} from "react-router";
+import { useFetcher, useOutletContext } from "react-router";
 import { Button } from "~/components/button";
 import { Checkbox } from "~/components/checkbox";
 import { Input } from "~/components/input";
 import {
   ADDRESS_ERROR_CODES,
+  type AddressActionError,
   type AddressErrorCode,
+  getAddressActionError,
   isAddressErrorCode,
 } from "~/utils/address-errors";
 import { IconClose } from "../icon";
@@ -28,7 +24,7 @@ type AddressFormData = Omit<CustomerAddressInput, "countryCode"> & {
 };
 
 type AddressActionResponse = {
-  error?: null | string | Record<string, unknown>;
+  error?: AddressActionError;
 };
 
 const ADDRESS_ERROR_TRANSLATION_KEYS = {
@@ -293,21 +289,20 @@ export function AddressForm({
   children: (props: {
     stateForMethod: (
       method: "PUT" | "POST" | "DELETE",
-    ) => ReturnType<typeof useNavigation>["state"];
+    ) => "idle" | "loading" | "submitting";
   }) => React.ReactNode;
 }) {
   const { t } = useTranslation();
-  const { state, formMethod } = useNavigation();
-  const action = useActionData<AddressActionResponse>();
-  const error = useAddressActionError(action?.error, addressId);
+  const fetcher = useFetcher<AddressActionResponse>();
+  const error = useAddressActionError(fetcher.data?.error, addressId);
   const isDefaultAddress = defaultAddress?.id === addressId;
   useEffect(() => {
-    if (state === "loading" && action && !error) {
+    if (fetcher.state === "loading" && fetcher.data && !error) {
       onSucess?.();
     }
-  }, [action, error, state, onSucess]);
+  }, [error, fetcher.data, fetcher.state, onSucess]);
   return (
-    <Form id={addressId}>
+    <fetcher.Form id={addressId}>
       <fieldset className="flex flex-col gap-3 [&_input]:rounded-xl [&_input]:bg-background-basic">
         <input type="hidden" name="addressId" defaultValue={addressId} />
         <Input
@@ -423,26 +418,12 @@ export function AddressForm({
           </p>
         ) : null}
         {children({
-          stateForMethod: (method) => (formMethod === method ? state : "idle"),
+          stateForMethod: (method) =>
+            fetcher.formMethod === method ? fetcher.state : "idle",
         })}
       </fieldset>
-    </Form>
+    </fetcher.Form>
   );
-}
-
-function getAddressActionError(
-  error: AddressActionResponse["error"],
-  addressId: string,
-) {
-  if (!error) {
-    return null;
-  }
-  if (typeof error === "string") {
-    return error;
-  }
-
-  const addressError = error[addressId];
-  return typeof addressError === "string" ? addressError : null;
 }
 
 function useAddressActionError(

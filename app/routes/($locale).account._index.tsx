@@ -29,7 +29,10 @@ import { useRootLoaderData } from "~/root";
 import { getPaginationVariables } from "~/utils/pagination";
 import { DEFAULT_LOCALE } from "~/utils/const";
 import { formatDate, usePrefixPathWithLocale } from "~/utils/locale";
-import { ADDRESS_ERROR_CODES } from "~/utils/address-errors";
+import {
+  ADDRESS_ERROR_CODES,
+  scopeAddressActionError,
+} from "~/utils/address-errors";
 import type {
   CustomerFragment,
   CustomerOrdersFragment,
@@ -62,13 +65,12 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
 
 export async function action({ request, context }: ActionFunctionArgs) {
   const { customerAccount } = context;
+  let addressId: string | null = null;
 
   try {
     const form = await request.formData();
 
-    const addressId = form.has("addressId")
-      ? String(form.get("addressId"))
-      : null;
+    addressId = form.has("addressId") ? String(form.get("addressId")) : null;
     if (!addressId) {
       throw new Error("You must provide an address id.");
     }
@@ -112,13 +114,10 @@ export async function action({ request, context }: ActionFunctionArgs) {
             defaultAddress,
           });
         } catch (error: unknown) {
-          if (error instanceof Error) {
-            return response(
-              { error: { [addressId]: error.message } },
-              { status: 400 },
-            );
-          }
-          return response({ error: { [addressId]: error } }, { status: 400 });
+          return response(
+            { error: scopeAddressActionError(error, addressId) },
+            { status: 400 },
+          );
         }
       }
 
@@ -155,13 +154,10 @@ export async function action({ request, context }: ActionFunctionArgs) {
             defaultAddress,
           });
         } catch (error: unknown) {
-          if (error instanceof Error) {
-            return response(
-              { error: { [addressId]: error.message } },
-              { status: 400 },
-            );
-          }
-          return response({ error: { [addressId]: error } }, { status: 400 });
+          return response(
+            { error: scopeAddressActionError(error, addressId) },
+            { status: 400 },
+          );
         }
       }
 
@@ -189,13 +185,10 @@ export async function action({ request, context }: ActionFunctionArgs) {
 
           return response({ error: null, deletedAddress: addressId });
         } catch (error: unknown) {
-          if (error instanceof Error) {
-            return response(
-              { error: { [addressId]: error.message } },
-              { status: 400 },
-            );
-          }
-          return response({ error: { [addressId]: error } }, { status: 400 });
+          return response(
+            { error: scopeAddressActionError(error, addressId) },
+            { status: 400 },
+          );
         }
       }
 
@@ -207,10 +200,12 @@ export async function action({ request, context }: ActionFunctionArgs) {
       }
     }
   } catch (error: unknown) {
-    if (error instanceof Error) {
-      return response({ error: error.message }, { status: 400 });
-    }
-    return response({ error }, { status: 400 });
+    const actionError = addressId
+      ? scopeAddressActionError(error, addressId)
+      : error instanceof Error
+        ? error.message
+        : error;
+    return response({ error: actionError }, { status: 400 });
   }
 }
 
@@ -444,24 +439,37 @@ function AccountProfile() {
               className="flex flex-col gap-4"
             >
               <div className="flex flex-col gap-3 [&_input]:rounded-xl [&_input]:bg-background-basic">
-                <Input
-                  name="firstName"
-                  aria-label={t("account.firstName")}
-                  autoComplete="given-name"
-                  defaultValue={customer.firstName ?? ""}
-                />
-                <Input
-                  name="lastName"
-                  aria-label={t("account.lastName")}
-                  autoComplete="family-name"
-                  defaultValue={customer.lastName ?? ""}
-                />
-                <Input
-                  aria-label={t("account.email")}
-                  defaultValue={customer.emailAddress?.emailAddress ?? ""}
-                  readOnly
-                  type="email"
-                />
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="profileFirstName">
+                    {t("account.firstName")}
+                  </label>
+                  <Input
+                    id="profileFirstName"
+                    name="firstName"
+                    autoComplete="given-name"
+                    defaultValue={customer.firstName ?? ""}
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="profileLastName">
+                    {t("account.lastName")}
+                  </label>
+                  <Input
+                    id="profileLastName"
+                    name="lastName"
+                    autoComplete="family-name"
+                    defaultValue={customer.lastName ?? ""}
+                  />
+                </div>
+                <div className="flex flex-col gap-1">
+                  <label htmlFor="profileEmail">{t("account.email")}</label>
+                  <Input
+                    id="profileEmail"
+                    defaultValue={customer.emailAddress?.emailAddress ?? ""}
+                    readOnly
+                    type="email"
+                  />
+                </div>
               </div>
               {fetcher.data?.error ? (
                 <p className="text-sm text-text-primary" role="alert">

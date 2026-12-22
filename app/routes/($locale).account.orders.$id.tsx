@@ -237,9 +237,11 @@ function OrderLine({ lineItem }: { lineItem: OrderLineItemFullFragment }) {
           )}
         </div>
         <div className="flex min-w-0 flex-1 flex-col justify-center gap-2 md:gap-1">
-          <p className="font-semibold md:font-normal">{lineItem.title}</p>
+          <p className="wrap-anywhere font-semibold md:font-normal">
+            {lineItem.title}
+          </p>
           {lineItem.variantTitle && (
-            <p className="text-text-subtle md:text-sm">
+            <p className="wrap-anywhere text-text-subtle md:text-sm">
               {lineItem.variantTitle}
             </p>
           )}
