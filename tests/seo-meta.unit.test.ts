@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { createMemoryRouter, type MetaDescriptor } from "react-router";
+import { seoPayload } from "../app/.server/seo.ts";
 import { skipRevalidationForCartActions } from "../app/utils/revalidation.ts";
 import {
   getRouteSeoMeta,
@@ -11,7 +12,7 @@ import {
 
 const rootSeo = {
   title: "Naturelle",
-  titleTemplate: "%s | Hydrogen Demo Store",
+  titleTemplate: "%s | Naturelle",
   type: "website",
   siteName: "Naturelle",
   url: "https://store.example/en-us/products/cleanser?variant=1",
@@ -85,6 +86,96 @@ test("product metadata emits the complete Open Graph and Twitter card set", () =
     tags.filter((tag) => "title" in tag),
     [{ title: "Gel Cleanser" }],
   );
+});
+
+test("store SEO uses Shopify's name and description", () => {
+  const shop = {
+    name: "Naturelle",
+    description: "Botanical skin care.",
+  };
+  const root = seoPayload.root({ shop, url: "https://store.example" });
+  const home = seoPayload.home({ shop, url: "https://store.example" });
+
+  assert.equal(root.titleTemplate, "%s");
+  assert.equal(home.titleTemplate, "%s | Naturelle");
+  assert.equal(home.description, "Botanical skin care.");
+  assert.equal(
+    seoPayload.home({
+      shop: { name: "Naturelle", description: "" },
+      url: "https://store.example",
+    }).description,
+    "",
+  );
+});
+
+test("a route without its own metadata renders the store name once", () => {
+  const root = seoPayload.root({
+    shop: { name: "Naturelle", description: "Botanical skin care." },
+    url: "https://store.example/policies",
+  });
+  const tags = getSeoMeta(root);
+
+  assert.deepEqual(
+    tags.filter((tag) => "title" in tag),
+    [{ title: "Naturelle" }],
+  );
+});
+
+test("homepage metadata preserves Shopify descriptions over 155 characters", () => {
+  const description =
+    "Naturelle creates botanical skin care with thoughtfully sourced ingredients for daily rituals, including gentle cleansers, nourishing moisturizers, and restorative treatments for every skin type.";
+  assert.ok(description.length > 155);
+
+  const home = seoPayload.home({
+    shop: { name: "Naturelle", description },
+    url: "https://store.example",
+  });
+  const tags = getSeoMeta(home);
+
+  assert.equal(home.description, description);
+  assert.deepEqual(values(tags, "description"), [description]);
+  assert.deepEqual(values(tags, "og:description"), [description]);
+  assert.deepEqual(values(tags, "twitter:description"), [description]);
+});
+
+test("blog metadata falls back to the blog title and uses the store name", () => {
+  const blog = seoPayload.blog({
+    blog: {
+      title: "News",
+      seo: { title: null, description: null },
+    },
+    shop: { name: "Weaverse Naturelle" },
+    url: "https://store.example/blogs/news",
+  });
+
+  assert.equal(blog.title, "News");
+  assert.equal(blog.titleTemplate, "%s | Weaverse Naturelle");
+  assert.deepEqual(
+    getSeoMeta(blog).filter((tag) => "title" in tag),
+    [{ title: "News | Weaverse Naturelle" }],
+  );
+});
+
+test("generic page metadata can use the root store name", () => {
+  for (const title of [
+    "Collections",
+    "All Products",
+    "Search",
+    "Cart",
+    "Blogs",
+    "Policies",
+  ]) {
+    const tags = getRouteSeoMeta(
+      [{ id: "root", data: { seo: rootSeo } }],
+      { title, titleTemplate: `%s | ${title}` },
+      { titleWithStoreName: true },
+    );
+
+    assert.deepEqual(
+      tags.filter((tag) => "title" in tag),
+      [{ title: `${title} | Naturelle` }],
+    );
+  }
 });
 
 test("pages without their own image keep the shop social metadata", () => {
@@ -176,7 +267,7 @@ test("an image-free product keeps the shop social image fallback", () => {
   ]);
 });
 
-test("product-to-home navigation uses the current homepage URL", async () => {
+test("client navigation uses each destination URL without reloading root", async () => {
   let rootLoads = 0;
   const router = createMemoryRouter(
     [
@@ -203,6 +294,22 @@ test("product-to-home navigation uses the current homepage URL", async () => {
               seo: { title: "Cleanser", type: "product", url: request.url },
             }),
           },
+          ...[
+            { id: "cart", path: "cart", title: "Cart" },
+            { id: "blogs", path: "blogs", title: "Blogs" },
+            { id: "policies", path: "policies", title: "Policies" },
+            {
+              id: "policy",
+              path: "policies/:handle",
+              title: "Privacy Policy",
+            },
+          ].map(({ id, path, title }) => ({
+            id,
+            path,
+            loader: ({ request }: { request: Request }) => ({
+              seo: { title, url: request.url },
+            }),
+          })),
         ],
       },
     ],
@@ -211,28 +318,35 @@ test("product-to-home navigation uses the current homepage URL", async () => {
 
   try {
     await waitForIdle(router);
-    await router.navigate("/en-us");
-    await waitForIdle(router);
+    for (const [pathname, routeId] of [
+      ["/en-us", "home"],
+      ["/en-us/cart", "cart"],
+      ["/en-us/blogs", "blogs"],
+      ["/en-us/policies", "policies"],
+      ["/en-us/policies/privacy-policy", "policy"],
+    ] as const) {
+      await router.navigate(pathname);
+      await waitForIdle(router);
 
-    const matches = router.state.matches.map((match) => ({
-      id: match.route.id,
-      data: router.state.loaderData[match.route.id],
-    }));
-    const tags = getRouteSeoMeta(
-      matches,
-      router.state.loaderData.home.seo as SeoConfig,
-    );
-    const canonical = tags.find(
-      (tag) => "rel" in tag && tag.rel === "canonical",
-    );
+      const matches = router.state.matches.map((match) => ({
+        id: match.route.id,
+        data: router.state.loaderData[match.route.id],
+      }));
+      const routeData = router.state.loaderData[routeId] as { seo: SeoConfig };
+      const tags = getRouteSeoMeta(matches, routeData.seo);
+      const canonical = tags.find(
+        (tag) => "rel" in tag && tag.rel === "canonical",
+      );
+      const expectedUrl = `http://localhost${pathname}`;
 
+      assert.equal(router.state.location.pathname, pathname);
+      assert.equal(
+        canonical && "href" in canonical ? canonical.href : undefined,
+        expectedUrl,
+      );
+      assert.deepEqual(values(tags, "og:url"), [expectedUrl]);
+    }
     assert.equal(rootLoads, 1);
-    assert.equal(router.state.location.pathname, "/en-us");
-    assert.equal(
-      canonical && "href" in canonical ? canonical.href : undefined,
-      "http://localhost/en-us",
-    );
-    assert.deepEqual(values(tags, "og:url"), ["http://localhost/en-us"]);
   } finally {
     router.dispose();
   }
@@ -243,8 +357,22 @@ test("product-to-home navigation uses the current homepage URL", async () => {
   );
   assert.match(
     homepageSource,
-    /seoPayload\.home\(\{\s*url:\s*request\.url\s*\}\)/,
+    /seoPayload\.home\(\{\s*shop,\s*url:\s*request\.url\s*\}\)/,
   );
+
+  for (const name of [
+    "($locale).cart.tsx",
+    "($locale).blogs._index.tsx",
+    "($locale).policies._index.tsx",
+    "($locale).policies.$handle.tsx",
+  ]) {
+    const source = readFileSync(
+      new URL(`../app/routes/${name}`, import.meta.url),
+      "utf8",
+    );
+    assert.match(source, /url:\s*request\.url/);
+    assert.match(source, /url:\s*loaderData\?\.url/);
+  }
 });
 
 test("every public page meta function merges the root social metadata", () => {

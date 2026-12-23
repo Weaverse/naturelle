@@ -11,6 +11,7 @@ import { BreadCrumb } from "~/components/breadcrumb";
 import { Link } from "~/components/link";
 import { CACHE_LONG } from "~/utils/cache";
 import { skipRevalidationForCartActions } from "~/utils/revalidation";
+import { getRouteSeoMeta } from "~/utils/seo-meta";
 import { unwrapStorefront } from "~/utils/storefront";
 
 export const shouldRevalidate = skipRevalidationForCartActions;
@@ -24,11 +25,15 @@ type SelectedPolicies = keyof Pick<
   | "subscriptionPolicy"
 >;
 
-export const meta: MetaFunction<typeof loader> = ({ loaderData }) => {
-  return [{ title: `Hydrogen | ${loaderData?.policy.title ?? ""}` }];
+export const meta: MetaFunction<typeof loader> = ({ loaderData, matches }) => {
+  return getRouteSeoMeta(matches, {
+    title: loaderData?.policy.title,
+    titleTemplate: "%s | Policy",
+    url: loaderData?.url,
+  });
 };
 
-export async function loader({ params, context }: LoaderFunctionArgs) {
+export async function loader({ params, context, request }: LoaderFunctionArgs) {
   if (!params.handle) {
     throw new Response("No handle was passed in", { status: 404 });
   }
@@ -58,7 +63,7 @@ export async function loader({ params, context }: LoaderFunctionArgs) {
     throw new Response("Could not find the policy", { status: 404 });
   }
 
-  return data({ policy });
+  return data({ policy, url: request.url });
 }
 
 export default function Policy() {
