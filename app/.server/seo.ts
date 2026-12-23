@@ -39,7 +39,7 @@ function root({
   const shareImage = shop.brand?.coverImage?.image ?? shop.brand?.logo?.image;
   return {
     title: shop?.name,
-    titleTemplate: shop?.name ? `%s | ${shop.name}` : "%s",
+    titleTemplate: "%s",
     description: truncate(shop?.description ?? ""),
     handle: "@shopify",
     type: "website",
@@ -88,7 +88,7 @@ function home({
   return {
     title: "Home",
     titleTemplate: shop?.name ? `%s | ${shop.name}` : "%s",
-    description: truncate(shop?.description ?? ""),
+    description: shop?.description ?? "",
     url,
     robots: {
       noIndex: false,
@@ -399,15 +399,17 @@ function article({
 
 function blog({
   blog: blogData,
+  shop,
   url,
 }: {
   blog: Pick<Blog, "seo" | "title">;
+  shop: Pick<RootShop, "name">;
   url: Request["url"];
 }): SeoConfig {
   return {
-    title: blogData?.seo?.title,
+    title: blogData?.seo?.title ?? blogData?.title,
     description: truncate(blogData?.seo?.description || ""),
-    titleTemplate: "%s | Blog",
+    titleTemplate: shop?.name ? `%s | ${shop.name}` : "%s",
     url,
     jsonLd: {
       "@context": "https://schema.org",

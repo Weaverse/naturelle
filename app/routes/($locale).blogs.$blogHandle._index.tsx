@@ -1,7 +1,6 @@
 import { flattenConnection } from "@shopify/hydrogen";
 import type { LoaderFunctionArgs, MetaFunction } from "react-router";
 import { data } from "react-router";
-import type { BlogQuery } from "storefront-api.generated";
 import invariant from "tiny-invariant";
 import { redirectIfHandleIsLocalized } from "~/.server/redirect";
 import { seoPayload } from "~/.server/seo";
@@ -23,7 +22,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
 
   invariant(params.blogHandle, "Missing blog handle");
 
-  const { blog } = unwrapStorefront<BlogQuery>(
+  const { blog, shop } = unwrapStorefront(
     await context.storefront.graphql(BLOGS_PAGE_QUERY, {
       variables: {
         blogHandle: params.blogHandle,
@@ -58,7 +57,7 @@ export const loader = async (args: LoaderFunctionArgs) => {
     };
   });
 
-  const seo = seoPayload.blog({ blog, url: request.url });
+  const seo = seoPayload.blog({ blog, shop, url: request.url });
 
   const weaverseData = await context.weaverse.loadPage({
     type: "BLOG",

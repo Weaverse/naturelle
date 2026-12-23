@@ -21,8 +21,15 @@ import { CartView } from "~/components/root/analytics-views";
 import { useWeaverseStudioCheck } from "~/hooks/use-weaverse-studio-check";
 import { useRootLoaderData } from "~/root";
 import { usePrefixPathWithLocale } from "~/utils/locale";
+import { getRouteSeoMeta } from "~/utils/seo-meta";
 
-export const meta: MetaFunction = () => [{ title: "Hydrogen | Cart" }];
+export const meta: MetaFunction = ({ matches }) => {
+  return getRouteSeoMeta(
+    matches,
+    { title: "Cart" },
+    { titleWithStoreName: true },
+  );
+};
 
 export async function loader({ context, request }: LoaderFunctionArgs) {
   const { data: cartData } = await cartHandlers.get({

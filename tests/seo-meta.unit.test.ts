@@ -96,7 +96,7 @@ test("store SEO uses Shopify's name and description", () => {
   const root = seoPayload.root({ shop, url: "https://store.example" });
   const home = seoPayload.home({ shop, url: "https://store.example" });
 
-  assert.equal(root.titleTemplate, "%s | Naturelle");
+  assert.equal(root.titleTemplate, "%s");
   assert.equal(home.titleTemplate, "%s | Naturelle");
   assert.equal(home.description, "Botanical skin care.");
   assert.equal(
@@ -106,6 +106,76 @@ test("store SEO uses Shopify's name and description", () => {
     }).description,
     "",
   );
+});
+
+test("a route without its own metadata renders the store name once", () => {
+  const root = seoPayload.root({
+    shop: { name: "Naturelle", description: "Botanical skin care." },
+    url: "https://store.example/policies",
+  });
+  const tags = getSeoMeta(root);
+
+  assert.deepEqual(
+    tags.filter((tag) => "title" in tag),
+    [{ title: "Naturelle" }],
+  );
+});
+
+test("homepage metadata preserves Shopify descriptions over 155 characters", () => {
+  const description =
+    "Naturelle creates botanical skin care with thoughtfully sourced ingredients for daily rituals, including gentle cleansers, nourishing moisturizers, and restorative treatments for every skin type.";
+  assert.ok(description.length > 155);
+
+  const home = seoPayload.home({
+    shop: { name: "Naturelle", description },
+    url: "https://store.example",
+  });
+  const tags = getSeoMeta(home);
+
+  assert.equal(home.description, description);
+  assert.deepEqual(values(tags, "description"), [description]);
+  assert.deepEqual(values(tags, "og:description"), [description]);
+  assert.deepEqual(values(tags, "twitter:description"), [description]);
+});
+
+test("blog metadata falls back to the blog title and uses the store name", () => {
+  const blog = seoPayload.blog({
+    blog: {
+      title: "News",
+      seo: { title: null, description: null },
+    },
+    shop: { name: "Weaverse Naturelle" },
+    url: "https://store.example/blogs/news",
+  });
+
+  assert.equal(blog.title, "News");
+  assert.equal(blog.titleTemplate, "%s | Weaverse Naturelle");
+  assert.deepEqual(
+    getSeoMeta(blog).filter((tag) => "title" in tag),
+    [{ title: "News | Weaverse Naturelle" }],
+  );
+});
+
+test("generic page metadata can use the root store name", () => {
+  for (const title of [
+    "Collections",
+    "All Products",
+    "Search",
+    "Cart",
+    "Blogs",
+    "Policies",
+  ]) {
+    const tags = getRouteSeoMeta(
+      [{ id: "root", data: { seo: rootSeo } }],
+      { title, titleTemplate: `%s | ${title}` },
+      { titleWithStoreName: true },
+    );
+
+    assert.deepEqual(
+      tags.filter((tag) => "title" in tag),
+      [{ title: `${title} | Naturelle` }],
+    );
+  }
 });
 
 test("pages without their own image keep the shop social metadata", () => {

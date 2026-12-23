@@ -38,7 +38,9 @@ export async function loader({ context, request }: LoaderFunctionArgs) {
 }
 
 export const meta: MetaFunction<typeof loader> = ({ loaderData, matches }) => {
-  return getRouteSeoMeta(matches, loaderData?.seo as SeoConfig);
+  return getRouteSeoMeta(matches, loaderData?.seo as SeoConfig, {
+    titleWithStoreName: true,
+  });
 };
 export default function Collections() {
   return <WeaverseContent />;

@@ -11,13 +11,18 @@ import { Pagination } from "~/components/pagination";
 import { CACHE_DEFAULT } from "~/utils/cache";
 import { getPaginationVariables } from "~/utils/pagination";
 import { skipRevalidationForCartActions } from "~/utils/revalidation";
+import { getRouteSeoMeta } from "~/utils/seo-meta";
 import { unwrapStorefront } from "~/utils/storefront";
 import { WeaverseContent } from "~/weaverse";
 
 export const shouldRevalidate = skipRevalidationForCartActions;
 
-export const meta: MetaFunction = () => {
-  return [{ title: `Hydrogen | Blogs` }];
+export const meta: MetaFunction = ({ matches }) => {
+  return getRouteSeoMeta(
+    matches,
+    { title: "Blogs" },
+    { titleWithStoreName: true },
+  );
 };
 
 export const loader = async ({ request, context }: LoaderFunctionArgs) => {

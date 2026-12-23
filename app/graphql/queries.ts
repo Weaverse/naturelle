@@ -371,6 +371,9 @@ export const BLOGS_PAGE_QUERY = gql(
     $pageBy: Int!
     $cursor: String
   ) @inContext(language: $language) {
+    shop {
+      name
+    }
     blog(handle: $blogHandle) {
       title
       handle
