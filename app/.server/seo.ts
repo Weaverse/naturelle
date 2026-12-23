@@ -39,7 +39,7 @@ function root({
   const shareImage = shop.brand?.coverImage?.image ?? shop.brand?.logo?.image;
   return {
     title: shop?.name,
-    titleTemplate: "%s | Hydrogen Demo Store",
+    titleTemplate: shop?.name ? `%s | ${shop.name}` : "%s",
     description: truncate(shop?.description ?? ""),
     handle: "@shopify",
     type: "website",
@@ -78,11 +78,17 @@ function root({
   };
 }
 
-function home({ url }: { url: Request["url"] }): SeoConfig {
+function home({
+  shop,
+  url,
+}: {
+  shop: Pick<RootShop, "name" | "description">;
+  url: Request["url"];
+}): SeoConfig {
   return {
     title: "Home",
-    titleTemplate: "%s | Hydrogen Demo Store",
-    description: "The best place to buy snowboarding products",
+    titleTemplate: shop?.name ? `%s | ${shop.name}` : "%s",
+    description: truncate(shop?.description ?? ""),
     url,
     robots: {
       noIndex: false,

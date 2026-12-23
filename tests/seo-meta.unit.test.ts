@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import { createMemoryRouter, type MetaDescriptor } from "react-router";
+import { seoPayload } from "../app/.server/seo.ts";
 import { skipRevalidationForCartActions } from "../app/utils/revalidation.ts";
 import {
   getRouteSeoMeta,
@@ -11,7 +12,7 @@ import {
 
 const rootSeo = {
   title: "Naturelle",
-  titleTemplate: "%s | Hydrogen Demo Store",
+  titleTemplate: "%s | Naturelle",
   type: "website",
   siteName: "Naturelle",
   url: "https://store.example/en-us/products/cleanser?variant=1",
@@ -84,6 +85,26 @@ test("product metadata emits the complete Open Graph and Twitter card set", () =
   assert.deepEqual(
     tags.filter((tag) => "title" in tag),
     [{ title: "Gel Cleanser" }],
+  );
+});
+
+test("store SEO uses Shopify's name and description", () => {
+  const shop = {
+    name: "Naturelle",
+    description: "Botanical skin care.",
+  };
+  const root = seoPayload.root({ shop, url: "https://store.example" });
+  const home = seoPayload.home({ shop, url: "https://store.example" });
+
+  assert.equal(root.titleTemplate, "%s | Naturelle");
+  assert.equal(home.titleTemplate, "%s | Naturelle");
+  assert.equal(home.description, "Botanical skin care.");
+  assert.equal(
+    seoPayload.home({
+      shop: { name: "Naturelle", description: "" },
+      url: "https://store.example",
+    }).description,
+    "",
   );
 });
 
@@ -243,7 +264,7 @@ test("product-to-home navigation uses the current homepage URL", async () => {
   );
   assert.match(
     homepageSource,
-    /seoPayload\.home\(\{\s*url:\s*request\.url\s*\}\)/,
+    /seoPayload\.home\(\{\s*shop,\s*url:\s*request\.url\s*\}\)/,
   );
 });
 
