@@ -241,6 +241,7 @@ type SeoMetaMatch = {
 export function getRouteSeoMeta(
   matches: readonly SeoMetaMatch[],
   routeSeo?: SeoConfig | null,
+  options?: { titleWithStoreName?: boolean },
 ) {
   const rootMatch = matches.find((match) => match.id === "root");
   const rootData = (rootMatch?.loaderData ?? rootMatch?.data) as
@@ -255,5 +256,12 @@ export function getRouteSeoMeta(
         url: rootSeo.url,
       }
     : undefined;
-  return getSeoMeta(socialDefaults, routeSeo);
+  const resolvedRouteSeo =
+    options?.titleWithStoreName && routeSeo && rootSeo?.siteName
+      ? {
+          ...routeSeo,
+          titleTemplate: `%s | ${rootSeo.siteName}`,
+        }
+      : routeSeo;
+  return getSeoMeta(socialDefaults, resolvedRouteSeo);
 }

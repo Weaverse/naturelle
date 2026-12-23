@@ -163,7 +163,9 @@ export async function loader({ request, context }: LoaderFunctionArgs) {
 }
 
 export const meta: MetaFunction<typeof loader> = ({ loaderData, matches }) => {
-  return getRouteSeoMeta(matches, loaderData?.seo as SeoConfig);
+  return getRouteSeoMeta(matches, loaderData?.seo as SeoConfig, {
+    titleWithStoreName: true,
+  });
 };
 export default function Search() {
   const { searchTerm, products } = useLoaderData<typeof loader>();

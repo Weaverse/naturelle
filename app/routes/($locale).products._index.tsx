@@ -60,7 +60,9 @@ export async function loader({
 }
 
 export const meta: MetaFunction<typeof loader> = ({ loaderData, matches }) => {
-  return getRouteSeoMeta(matches, loaderData?.seo as SeoConfig);
+  return getRouteSeoMeta(matches, loaderData?.seo as SeoConfig, {
+    titleWithStoreName: true,
+  });
 };
 export default function AllProducts() {
   return <WeaverseContent />;
