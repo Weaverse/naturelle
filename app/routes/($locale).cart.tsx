@@ -23,10 +23,10 @@ import { useRootLoaderData } from "~/root";
 import { usePrefixPathWithLocale } from "~/utils/locale";
 import { getRouteSeoMeta } from "~/utils/seo-meta";
 
-export const meta: MetaFunction = ({ matches }) => {
+export const meta: MetaFunction<typeof loader> = ({ loaderData, matches }) => {
   return getRouteSeoMeta(
     matches,
-    { title: "Cart" },
+    { title: "Cart", url: loaderData?.url },
     { titleWithStoreName: true },
   );
 };
@@ -37,7 +37,7 @@ export async function loader({ context, request }: LoaderFunctionArgs) {
     request,
   });
   return data(
-    { cart: cartData.cart },
+    { cart: cartData.cart, url: request.url },
     { headers: { "Cache-Control": "no-store" } },
   );
 }

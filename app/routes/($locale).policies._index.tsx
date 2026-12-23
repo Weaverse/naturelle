@@ -16,15 +16,15 @@ import { unwrapStorefront } from "~/utils/storefront";
 
 export const shouldRevalidate = skipRevalidationForCartActions;
 
-export const meta: MetaFunction<typeof loader> = ({ matches }) => {
+export const meta: MetaFunction<typeof loader> = ({ loaderData, matches }) => {
   return getRouteSeoMeta(
     matches,
-    { title: "Policies" },
+    { title: "Policies", url: loaderData?.url },
     { titleWithStoreName: true },
   );
 };
 
-export async function loader({ context }: LoaderFunctionArgs) {
+export async function loader({ context, request }: LoaderFunctionArgs) {
   const policiesData = unwrapStorefront(
     await context.storefront.graphql(POLICIES_QUERY, { cache: CACHE_LONG }),
   );
@@ -34,7 +34,7 @@ export async function loader({ context }: LoaderFunctionArgs) {
     throw new Response("No policies found", { status: 404 });
   }
 
-  return data({ policies });
+  return data({ policies, url: request.url });
 }
 
 export default function Policies() {

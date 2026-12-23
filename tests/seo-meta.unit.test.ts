@@ -267,7 +267,7 @@ test("an image-free product keeps the shop social image fallback", () => {
   ]);
 });
 
-test("product-to-home navigation uses the current homepage URL", async () => {
+test("client navigation uses each destination URL without reloading root", async () => {
   let rootLoads = 0;
   const router = createMemoryRouter(
     [
@@ -294,6 +294,22 @@ test("product-to-home navigation uses the current homepage URL", async () => {
               seo: { title: "Cleanser", type: "product", url: request.url },
             }),
           },
+          ...[
+            { id: "cart", path: "cart", title: "Cart" },
+            { id: "blogs", path: "blogs", title: "Blogs" },
+            { id: "policies", path: "policies", title: "Policies" },
+            {
+              id: "policy",
+              path: "policies/:handle",
+              title: "Privacy Policy",
+            },
+          ].map(({ id, path, title }) => ({
+            id,
+            path,
+            loader: ({ request }: { request: Request }) => ({
+              seo: { title, url: request.url },
+            }),
+          })),
         ],
       },
     ],
@@ -302,28 +318,35 @@ test("product-to-home navigation uses the current homepage URL", async () => {
 
   try {
     await waitForIdle(router);
-    await router.navigate("/en-us");
-    await waitForIdle(router);
+    for (const [pathname, routeId] of [
+      ["/en-us", "home"],
+      ["/en-us/cart", "cart"],
+      ["/en-us/blogs", "blogs"],
+      ["/en-us/policies", "policies"],
+      ["/en-us/policies/privacy-policy", "policy"],
+    ] as const) {
+      await router.navigate(pathname);
+      await waitForIdle(router);
 
-    const matches = router.state.matches.map((match) => ({
-      id: match.route.id,
-      data: router.state.loaderData[match.route.id],
-    }));
-    const tags = getRouteSeoMeta(
-      matches,
-      router.state.loaderData.home.seo as SeoConfig,
-    );
-    const canonical = tags.find(
-      (tag) => "rel" in tag && tag.rel === "canonical",
-    );
+      const matches = router.state.matches.map((match) => ({
+        id: match.route.id,
+        data: router.state.loaderData[match.route.id],
+      }));
+      const routeData = router.state.loaderData[routeId] as { seo: SeoConfig };
+      const tags = getRouteSeoMeta(matches, routeData.seo);
+      const canonical = tags.find(
+        (tag) => "rel" in tag && tag.rel === "canonical",
+      );
+      const expectedUrl = `http://localhost${pathname}`;
 
+      assert.equal(router.state.location.pathname, pathname);
+      assert.equal(
+        canonical && "href" in canonical ? canonical.href : undefined,
+        expectedUrl,
+      );
+      assert.deepEqual(values(tags, "og:url"), [expectedUrl]);
+    }
     assert.equal(rootLoads, 1);
-    assert.equal(router.state.location.pathname, "/en-us");
-    assert.equal(
-      canonical && "href" in canonical ? canonical.href : undefined,
-      "http://localhost/en-us",
-    );
-    assert.deepEqual(values(tags, "og:url"), ["http://localhost/en-us"]);
   } finally {
     router.dispose();
   }
@@ -336,6 +359,20 @@ test("product-to-home navigation uses the current homepage URL", async () => {
     homepageSource,
     /seoPayload\.home\(\{\s*shop,\s*url:\s*request\.url\s*\}\)/,
   );
+
+  for (const name of [
+    "($locale).cart.tsx",
+    "($locale).blogs._index.tsx",
+    "($locale).policies._index.tsx",
+    "($locale).policies.$handle.tsx",
+  ]) {
+    const source = readFileSync(
+      new URL(`../app/routes/${name}`, import.meta.url),
+      "utf8",
+    );
+    assert.match(source, /url:\s*request\.url/);
+    assert.match(source, /url:\s*loaderData\?\.url/);
+  }
 });
 
 test("every public page meta function merges the root social metadata", () => {

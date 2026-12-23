@@ -17,10 +17,10 @@ import { WeaverseContent } from "~/weaverse";
 
 export const shouldRevalidate = skipRevalidationForCartActions;
 
-export const meta: MetaFunction = ({ matches }) => {
+export const meta: MetaFunction<typeof loader> = ({ loaderData, matches }) => {
   return getRouteSeoMeta(
     matches,
-    { title: "Blogs" },
+    { title: "Blogs", url: loaderData?.url },
     { titleWithStoreName: true },
   );
 };
@@ -40,6 +40,7 @@ export const loader = async ({ request, context }: LoaderFunctionArgs) => {
   const weaverseData = await context.weaverse.loadPage({ type: "BLOG" });
   return data({
     blogs,
+    url: request.url,
     weaverseData,
   });
 };
