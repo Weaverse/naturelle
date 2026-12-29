@@ -497,6 +497,8 @@ export default ProductInformation;
 
 export const schema = createSchema({
   type: "product-information",
+  previewImage:
+    "https://cdn.shopify.com/s/files/1/0652/5888/1081/files/naturelle-product-information.v1.webp?v=1798171404",
   title: "Product information",
   childTypes: ["judgeme"],
   limit: 1,

@@ -125,6 +125,8 @@ export default CollectionBanner;
 
 export const schema = createSchema({
   type: "collection-banner",
+  previewImage:
+    "https://cdn.shopify.com/s/files/1/0652/5888/1081/files/naturelle-collection-banner.v1.webp?v=1798171404",
   title: "Collection banner",
   enabled: ({ page }) => page.type === "COLLECTION",
   settings: [

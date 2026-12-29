@@ -279,6 +279,8 @@ export default ContactForm;
 
 export const schema = createSchema({
   type: "contact-us",
+  previewImage:
+    "https://cdn.shopify.com/s/files/1/0652/5888/1081/files/naturelle-contact-us.v1.webp?v=1798171570",
   title: "Contact Us",
   limit: 1,
   enabled: ({ page }) => ["INDEX", "PAGE"].includes(page.type),

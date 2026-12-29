@@ -69,6 +69,8 @@ export default function AllProducts(props: AllProductsProps) {
 export const schema = createSchema({
   type: "all-products",
   title: "All products",
+  previewImage:
+    "https://cdn.shopify.com/s/files/1/0652/5888/1081/files/naturelle-all-products.v1.webp?v=1798452308",
   limit: 1,
   enabled: ({ page }) => page.type === "ALL_PRODUCTS",
   settings: [

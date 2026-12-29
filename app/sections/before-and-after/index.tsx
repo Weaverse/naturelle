@@ -156,6 +156,8 @@ const contentCondition = (data: BeforeAndAfterData) =>
 
 export const schema = createSchema({
   type: "before-and-after",
+  previewImage:
+    "https://cdn.shopify.com/s/files/1/0652/5888/1081/files/naturelle-before-and-after.v1.webp?v=1798171403",
   title: "Before & After",
   settings: [
     {

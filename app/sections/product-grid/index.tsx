@@ -33,6 +33,8 @@ export default function ProductGrid({
 
 export const schema = createSchema({
   type: "product-grid",
+  previewImage:
+    "https://cdn.shopify.com/s/files/1/0652/5888/1081/files/naturelle-product-grid.v1.webp?v=1798171403",
   title: "Product grid",
   settings: [
     {

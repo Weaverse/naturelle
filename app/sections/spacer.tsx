@@ -47,6 +47,8 @@ export default Spacer;
 
 export const schema = createSchema({
   type: "spacer",
+  previewImage:
+    "https://cdn.shopify.com/s/files/1/0652/5888/1081/files/naturelle-spacer.v1.webp?v=1798171404",
   title: "Spacer",
   settings: [
     {

@@ -343,6 +343,8 @@ export const loader = async (
 
 export const schema = createSchema({
   type: "single-product",
+  previewImage:
+    "https://cdn.shopify.com/s/files/1/0652/5888/1081/files/naturelle-single-product.v1.webp?v=1798171403",
   title: "Single product",
   childTypes: ["judgeme"],
   settings: [

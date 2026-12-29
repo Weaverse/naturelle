@@ -56,6 +56,8 @@ export default CollectionList;
 
 export const schema = createSchema({
   type: "collection-list",
+  previewImage:
+    "https://cdn.shopify.com/s/files/1/0652/5888/1081/files/naturelle-collection-list.v1.webp?v=1798171404",
   title: "Collection list",
   limit: 1,
   enabled: ({ page }) => page.type === "COLLECTION_LIST",

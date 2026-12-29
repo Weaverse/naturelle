@@ -30,6 +30,8 @@ export default Highlights;
 
 export const schema = createSchema({
   type: "highlight",
+  previewImage:
+    "https://cdn.shopify.com/s/files/1/0652/5888/1081/files/naturelle-highlight.v1.webp?v=1798171403",
   title: "Highlights",
   settings: [
     {

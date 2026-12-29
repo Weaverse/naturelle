@@ -130,6 +130,8 @@ export default Slideshow;
 export const schema = createSchema({
   title: "Slideshow",
   type: "slide-show-banner",
+  previewImage:
+    "https://cdn.shopify.com/s/files/1/0652/5888/1081/files/naturelle-slide-show-banner.v1.webp?v=1798171404",
   childTypes: ["slideshowbanner--slide"],
   settings: [
     {
