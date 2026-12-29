@@ -40,6 +40,27 @@ function objectProperty(object: ts.ObjectLiteralExpression, name: string) {
   );
 }
 
+function isSchemaPreviewImage(node: ts.Node): boolean {
+  const property = node.parent;
+  if (
+    !ts.isPropertyAssignment(property) ||
+    property.initializer !== node ||
+    propertyName(property.name) !== "previewImage"
+  ) {
+    return false;
+  }
+
+  const schema = property.parent;
+  const call = schema.parent;
+  return (
+    ts.isObjectLiteralExpression(schema) &&
+    ts.isCallExpression(call) &&
+    ts.isIdentifier(call.expression) &&
+    call.expression.text === "createSchema" &&
+    call.arguments[0] === schema
+  );
+}
+
 function isPlaceholder(expression: ts.Expression): boolean {
   if (
     ts.isPropertyAccessExpression(expression) &&
@@ -189,7 +210,8 @@ test("section source contains no external or bundled demo media", () => {
       if (
         (ts.isStringLiteral(node) ||
           ts.isNoSubstitutionTemplateLiteral(node)) &&
-        MEDIA_URL.test(node.text)
+        MEDIA_URL.test(node.text) &&
+        !isSchemaPreviewImage(node)
       ) {
         const line =
           source.getLineAndCharacterOfPosition(node.getStart()).line + 1;

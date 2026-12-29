@@ -222,6 +222,8 @@ export const loader = async (args: WeaverseComponentLoaderArgs<BlogData>) => {
 export const schema = createSchema({
   type: "blogs",
   title: "Blogs",
+  previewImage:
+    "https://cdn.shopify.com/s/files/1/0652/5888/1081/files/naturelle-blogs.v1.webp?v=1798452308",
   settings: [
     {
       group: "Blog",

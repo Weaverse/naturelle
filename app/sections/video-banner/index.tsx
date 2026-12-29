@@ -282,6 +282,8 @@ export default VideoBanner;
 
 export const schema = createSchema({
   type: "video-banner",
+  previewImage:
+    "https://cdn.shopify.com/s/files/1/0652/5888/1081/files/naturelle-video-banner.v1.webp?v=1798171404",
   title: "Video banner",
   settings: [
     {

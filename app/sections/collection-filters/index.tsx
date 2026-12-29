@@ -159,6 +159,8 @@ export default CollectionFilters;
 export const schema = createSchema({
   type: "collection-filters",
   title: "Collection filters",
+  previewImage:
+    "https://cdn.shopify.com/s/files/1/0652/5888/1081/files/naturelle-collection-filters.v1.webp?v=1798452308",
   limit: 1,
   enabled: ({ page }) => page.type === "COLLECTION",
   settings: [

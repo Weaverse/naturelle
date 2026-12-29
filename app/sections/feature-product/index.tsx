@@ -32,6 +32,8 @@ export default FeaturedProducts;
 
 export const schema = createSchema({
   type: "featured-products",
+  previewImage:
+    "https://cdn.shopify.com/s/files/1/0652/5888/1081/files/naturelle-featured-products.v1.webp?v=1798171403",
   title: "Featured products",
   settings: [{ group: "Layout", inputs: layoutInputs }],
   childTypes: ["heading", "featured-products--list"],

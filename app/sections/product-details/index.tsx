@@ -52,6 +52,8 @@ export default function ProductDetails({
 
 export const schema = createSchema({
   type: "product-details",
+  previewImage:
+    "https://cdn.shopify.com/s/files/1/0652/5888/1081/files/naturelle-product-details.v1.webp?v=1798171565",
   title: "Product details",
   limit: 1,
   enabled: ({ page }) => page.type === "PRODUCT",

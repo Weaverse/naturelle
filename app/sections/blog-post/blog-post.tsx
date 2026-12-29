@@ -145,6 +145,8 @@ export default BlogPost;
 
 export const schema = createSchema({
   type: "blog-post",
+  previewImage:
+    "https://cdn.shopify.com/s/files/1/0652/5888/1081/files/naturelle-blog-post.v1.webp?v=1798171403",
   title: "Blog post",
   limit: 1,
   enabled: ({ page }) => page.type === "ARTICLE",

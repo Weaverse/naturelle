@@ -99,6 +99,8 @@ export default HeaderImage;
 
 export const schema = createSchema({
   type: "image-banner",
+  previewImage:
+    "https://cdn.shopify.com/s/files/1/0652/5888/1081/files/naturelle-image-banner.v1.webp?v=1798171404",
   title: "Hero image",
   settings: [
     {

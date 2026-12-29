@@ -92,6 +92,8 @@ export default ScrollingText;
 
 export const schema = createSchema({
   type: "scrolling-text",
+  previewImage:
+    "https://cdn.shopify.com/s/files/1/0652/5888/1081/files/naturelle-scrolling-text.v1.webp?v=1798171404",
   title: "Scrolling Text",
   settings: [
     {

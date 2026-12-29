@@ -23,6 +23,8 @@ export default ContactHighlights;
 
 export const schema = createSchema({
   type: "contact-highlights",
+  previewImage:
+    "https://cdn.shopify.com/s/files/1/0652/5888/1081/files/naturelle-contact-highlights.v1.webp?v=1798171404",
   title: "Contact highlights",
   enabled: ({ page }) => page.type === "PAGE",
   childTypes: ["heading", "contact-highlights--content"],
