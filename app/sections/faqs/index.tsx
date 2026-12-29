@@ -140,6 +140,8 @@ export default function Faqs({
 
 export const schema = createSchema({
   type: "faqs",
+  previewImage:
+    "https://cdn.shopify.com/s/files/1/0652/5888/1081/files/naturelle-faqs.v1.webp?v=1798171404",
   title: "FAQs",
   settings: [
     {

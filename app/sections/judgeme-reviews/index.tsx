@@ -38,6 +38,8 @@ export default JudgemeReviewSection;
 export const schema = createSchema({
   type: "judgeme-reviews",
   title: "Judgeme Reviews",
+  previewImage:
+    "https://cdn.shopify.com/s/files/1/0652/5888/1081/files/naturelle-judgeme-reviews.v1.webp?v=1798452308",
   limit: 1,
   enabled: ({ page }) => page.type === "PRODUCT",
   settings: [

@@ -288,6 +288,8 @@ export default Testimonials;
 
 export const schema = createSchema({
   type: "testimonials",
+  previewImage:
+    "https://cdn.shopify.com/s/files/1/0652/5888/1081/files/naturelle-testimonials.v1.webp?v=1798171404",
   title: "Testimonials",
   settings: [
     {

@@ -319,6 +319,8 @@ export default Collections;
 
 export const schema = createSchema({
   type: "collections",
+  previewImage:
+    "https://cdn.shopify.com/s/files/1/0652/5888/1081/files/naturelle-collections.v1.webp?v=1798171404",
   title: "Collections",
   settings: [
     {

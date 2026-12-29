@@ -66,6 +66,8 @@ export default Slides;
 
 export const schema = createSchema({
   type: "slides-index",
+  previewImage:
+    "https://cdn.shopify.com/s/files/1/0652/5888/1081/files/naturelle-slides-index.v1.webp?v=1798171403",
   title: "Slides",
   settings: [
     {

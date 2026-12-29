@@ -44,6 +44,8 @@ export default ImageWithText;
 export const schema = createSchema({
   type: "image-with-text",
   title: "Image with text",
+  previewImage:
+    "https://cdn.shopify.com/s/files/1/0652/5888/1081/files/naturelle-image-with-text.v1.webp?v=1798452308",
   enabled: ({ group }) => group === "body",
   settings: [
     {
